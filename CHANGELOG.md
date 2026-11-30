@@ -6,6 +6,10 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+### Changed
+
+- Output a reconcile ID in the logs of the control loop in [#958](https://github.com/cybozu-go/cke/pull/958)
+
 ## [1.36.0]
 
 ### Changed

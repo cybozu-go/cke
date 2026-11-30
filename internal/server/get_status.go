@@ -60,9 +60,9 @@ func (c Controller) GetClusterStatus(ctx context.Context, cluster *cke.Cluster, 
 
 	ecs, err := op.GetEtcdClusterStatus(ctx, inf, cluster.Nodes)
 	if err != nil {
-		log.Warn("failed to get etcd cluster status", map[string]any{
+		log.Warn("failed to get etcd cluster status", logFields(ctx, map[string]any{
 			log.FnError: err,
-		})
+		}))
 		// lint:ignore nilerr  Proceed with as much cluster statuses as we can gather.
 		return cs, nil
 	}
@@ -82,9 +82,9 @@ func (c Controller) GetClusterStatus(ctx context.Context, cluster *cke.Cluster, 
 
 	kcs, err := op.GetKubernetesClusterStatus(ctx, inf, livingMaster, cluster)
 	if err != nil {
-		log.Error("failed to get kubernetes cluster status", map[string]any{
+		log.Error("failed to get kubernetes cluster status", logFields(ctx, map[string]any{
 			log.FnError: err,
-		})
+		}))
 		return nil, err
 	}
 	cs.Kubernetes = kcs
