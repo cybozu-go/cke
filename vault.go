@@ -16,7 +16,7 @@ import (
 	vault "github.com/hashicorp/vault/api"
 )
 
-// CKESecret is the path of key-value secret engine for CKE.
+// CKESecret is the path of the KV secrets engine for CKE.
 const CKESecret = "cke/secrets"
 
 // SSHSecret is the path of SSH private keys in Vault.
