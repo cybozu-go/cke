@@ -45,19 +45,32 @@ JSON object that has the following fields:
 CA certificates
 ---------------
 
-The following keys store x509 certificates in PEM format.
+The following keys store the root certificates of the CAs in PEM format.
+See [vault.md](vault.md#secrets-engines) for the CAs.
 
 ### `ca/server`
 
-CA that issues TLS server certificates for docker containers.
+The CA for the server certificates of etcd.
 
 ### `ca/etcd-peer`
 
-CA that issues certificates for client and server authentication between etcd peers.
+The CA for the connections between etcd peers.
 
 ### `ca/etcd-client`
 
-CA that issues client authentication certificates for etcd clients.
+The CA for the client certificates of etcd.
+
+### `ca/kubernetes`
+
+The CA for Kubernetes components and users.
+
+### `ca/kubernetes-aggregation`
+
+The CA for aggregated API servers.
+
+### `ca/kubernetes-webhook`
+
+The CA for admission webhooks.
 
 `records`
 ---------

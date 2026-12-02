@@ -9,6 +9,7 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 ### Changed
 
 - Output a reconcile ID in the logs of the control loop in [#958](https://github.com/cybozu-go/cke/pull/958)
+- Clarify the documents about Vault in [#962](https://github.com/cybozu-go/cke/pull/962)
 
 ## [1.36.0]
 
