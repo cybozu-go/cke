@@ -22,7 +22,6 @@ var (
 	flgHTTP                 = pflag.String("http", "0.0.0.0:10180", "<Listen IP>:<Port number>")
 	flgConfigPath           = pflag.String("config", "/etc/cke/config.yml", "configuration file path")
 	flgInterval             = pflag.String("interval", "1m", "check interval")
-	flgCertsGCInterval      = pflag.String("certs-gc-interval", "1h", "tidy interval for expired certificates")
 	flgSessionTTL           = pflag.String("session-ttl", "60s", "leader session's TTL")
 	flgDebugSabakan         = pflag.Bool("debug-sabakan", false, "debug sabakan integration")
 	flgMaxConcurrentUpdates = pflag.Int("max-concurrent-updates", 10, "the maximum number of components that can be updated simultaneously")
@@ -59,11 +58,6 @@ func main() {
 	well.LogConfig{}.Apply()
 
 	interval, err := time.ParseDuration(*flgInterval)
-	if err != nil {
-		log.ErrorExit(err)
-	}
-
-	gcInterval, err := time.ParseDuration(*flgCertsGCInterval)
 	if err != nil {
 		log.ErrorExit(err)
 	}
@@ -112,7 +106,6 @@ func main() {
 	// Controller
 	controller := server.NewController(session, addon, &server.Config{
 		Interval:             interval,
-		CertsGCInterval:      gcInterval,
 		MaxConcurrentUpdates: maxConcurrentUpdates,
 	})
 	well.Go(controller.Run)

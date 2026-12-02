@@ -10,6 +10,9 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 - Output a reconcile ID in the logs of the control loop in [#958](https://github.com/cybozu-go/cke/pull/958)
 - Clarify the documents about Vault in [#962](https://github.com/cybozu-go/cke/pull/962)
+- Use the automatic tidy of Vault to tidy up expired certificates in [#963](https://github.com/cybozu-go/cke/pull/963)
+    - Run `ckecli vault init` again on existing clusters to configure the automatic tidy
+    - Remove `--certs-gc-interval` of `cke`
 
 ## [1.36.0]
 

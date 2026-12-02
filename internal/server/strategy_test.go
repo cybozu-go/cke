@@ -3464,7 +3464,6 @@ func TestDecideOps(t *testing.T) {
 		t.Run(c.Name, func(t *testing.T) {
 			ops, phase := DecideOps(c.Input.Cluster, c.Input.Status, c.Input.Constraints, c.Input.Resources, &Config{
 				Interval:             0,
-				CertsGCInterval:      0,
 				MaxConcurrentUpdates: testMaxConcurrentUpdates,
 			})
 
