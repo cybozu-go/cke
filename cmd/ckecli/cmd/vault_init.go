@@ -302,16 +302,17 @@ var vaultInitCmd = &cobra.Command{
 	Short: "configure Vault for CKE",
 	Long: `Configure HashiCorp Vault for CKE.
 
-Vault will be configured to:
+This command does the following:
 
-    * have "cke" policy that can use secrets under cke/.
-    * have "ca-server", "ca-etcd-peer", "ca-etcd-client", "ca-kubernetes"
-      PKI secrets under cke/.
-    * creates AppRole for CKE.
-    * have initial encryption key for Kubernetes Secrets.
+    * Mount the PKI secrets engines for the CAs of CKE under cke/.
+    * Mount the KV secrets engine at cke/secrets.
+    * Create the "cke" policy to use the secrets engines under cke/.
+    * Create the AppRole for CKE, and configure CKE to log in to Vault with it.
+    * Generate the root certificates of the CAs, and store them in etcd.
+    * Create the initial cipher key for Kubernetes Secrets.
 
-This command will ask username and password for Vault authentication
-when VAULT_TOKEN environment variable is not set.`,
+This command asks for the username and password for Vault authentication
+when the VAULT_TOKEN environment variable is not set.`,
 
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return initVault(cmd.Context())
