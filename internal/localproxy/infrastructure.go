@@ -18,6 +18,7 @@ import (
 	"k8s.io/client-go/rest"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 var kubeHTTP cke.KubeHTTP
@@ -113,7 +114,7 @@ type localDocker struct{}
 var _ cke.ContainerEngine = localDocker{}
 
 // PullImage pulls an image.
-func (l localDocker) PullImage(img cke.Image) error {
+func (l localDocker) PullImage(img images.Image) error {
 	cmd := exec.Command("docker", "image", "list", "--digests", "--format={{.Repository}}:{{.Tag}}@{{.Digest}}")
 	stdout, err := cmd.Output()
 	if err != nil {
@@ -138,7 +139,7 @@ func (l localDocker) PullImage(img cke.Image) error {
 }
 
 // Run runs a container as a foreground process.
-func (l localDocker) Run(img cke.Image, binds []cke.Mount, command string, args ...string) error {
+func (l localDocker) Run(img images.Image, binds []cke.Mount, command string, args ...string) error {
 	if err := l.PullImage(img); err != nil {
 		return err
 	}
@@ -170,7 +171,7 @@ func (l localDocker) Run(img cke.Image, binds []cke.Mount, command string, args 
 }
 
 // RunWithInput runs a container as a foreground process with stdin as a string.
-func (l localDocker) RunWithInput(img cke.Image, binds []cke.Mount, command, input string, args ...string) error {
+func (l localDocker) RunWithInput(img images.Image, binds []cke.Mount, command, input string, args ...string) error {
 	if err := l.PullImage(img); err != nil {
 		return err
 	}
@@ -206,7 +207,7 @@ func (l localDocker) RunWithInput(img cke.Image, binds []cke.Mount, command, inp
 }
 
 // RunWithOutput runs a container as a foreground process and get stdout and stderr.
-func (l localDocker) RunWithOutput(img cke.Image, binds []cke.Mount, command string, args ...string) ([]byte, []byte, error) {
+func (l localDocker) RunWithOutput(img images.Image, binds []cke.Mount, command string, args ...string) ([]byte, []byte, error) {
 	if err := l.PullImage(img); err != nil {
 		return nil, nil, err
 	}
@@ -240,7 +241,7 @@ func (l localDocker) RunWithOutput(img cke.Image, binds []cke.Mount, command str
 }
 
 // RunSystem runs the named container as a system service.
-func (l localDocker) RunSystem(name string, img cke.Image, opts []string, params cke.ServiceParams, extra cke.ServiceParams) error {
+func (l localDocker) RunSystem(name string, img images.Image, opts []string, params cke.ServiceParams, extra cke.ServiceParams) error {
 	if err := l.PullImage(img); err != nil {
 		return err
 	}

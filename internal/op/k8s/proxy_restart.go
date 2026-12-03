@@ -2,13 +2,14 @@ package k8s
 
 import (
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
 
 type kubeProxyRestartOp struct {
 	nodes []*cke.Node
-	image cke.Image
+	image images.Image
 
 	cluster string
 	ap      string
@@ -19,7 +20,7 @@ type kubeProxyRestartOp struct {
 }
 
 // KubeProxyRestartOp returns an Operator to restart kube-proxy.
-func KubeProxyRestartOp(nodes []*cke.Node, img cke.Image, cluster, ap string, params cke.ProxyParams) cke.Operator {
+func KubeProxyRestartOp(nodes []*cke.Node, img images.Image, cluster, ap string, params cke.ProxyParams) cke.Operator {
 	return &kubeProxyRestartOp{
 		nodes:   nodes,
 		image:   img,

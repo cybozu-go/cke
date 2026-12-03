@@ -1,4 +1,4 @@
-package cke
+package images
 
 import (
 	_ "embed"
@@ -26,22 +26,22 @@ var groupImages = mustLoadImages(imagesJSON)
 // The groups and the names are those of images.json; see hack/update-images.
 var (
 	// Run as containers on the nodes by CKE.
-	EtcdImage       = groupImages.mustGet("cke", "etcd")
-	KubernetesImage = groupImages.mustGet("cke", "kubernetes")
+	Etcd       = groupImages.mustGet("cke", "etcd")
+	Kubernetes = groupImages.mustGet("cke", "kubernetes")
 	// The name is "tools", not "cke-tools", so that jq can read it as .cke.tools.tag.
-	ToolsImage = groupImages.mustGet("cke", "tools")
+	Tools = groupImages.mustGet("cke", "tools")
 
 	// The sandbox image of containerd.
-	PauseImage = groupImages.mustGet("sandbox", "pause")
+	Pause = groupImages.mustGet("sandbox", "pause")
 
 	// Run by cke-localproxy.
-	LocalProxyKubernetesImage = groupImages.mustGet("localproxy", "kubernetes")
-	LocalProxyUnboundImage    = groupImages.mustGet("localproxy", "unbound")
+	LocalProxyKubernetes = groupImages.mustGet("localproxy", "kubernetes")
+	LocalProxyUnbound    = groupImages.mustGet("localproxy", "unbound")
 
 	// Embedded in the Kubernetes resources.
-	CoreDNSImage         = groupImages.mustGet("resources", "coredns")
-	UnboundImage         = groupImages.mustGet("resources", "unbound")
-	UnboundExporterImage = groupImages.mustGet("resources", "unbound_exporter")
+	CoreDNS         = groupImages.mustGet("resources", "coredns")
+	Unbound         = groupImages.mustGet("resources", "unbound")
+	UnboundExporter = groupImages.mustGet("resources", "unbound_exporter")
 )
 
 // imageSpec is an entry of images.json. Keep the JSON fields in sync with image in hack/update-images.
@@ -157,18 +157,18 @@ func (i Image) MatchesRef(ref string) bool {
 	return ref == i.TagRef()
 }
 
-// AllImageRefs returns the images of all the groups as "repository:tag@digest".
+// AllRefs returns the images of all the groups as "repository:tag@digest".
 // The result is sorted and has no duplicates.
-func AllImageRefs() []string {
+func AllRefs() []string {
 	return groupImages.refs()
 }
 
-// CKEImages returns the images of the "cke" group.
-func CKEImages() []Image {
+// CKE returns the images of the "cke" group.
+func CKE() []Image {
 	return groupImages.list("cke")
 }
 
-// ResourceImages returns the images of the "resources" group.
-func ResourceImages() []Image {
+// Resources returns the images of the "resources" group.
+func Resources() []Image {
 	return groupImages.list("resources")
 }

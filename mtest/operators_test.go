@@ -15,6 +15,7 @@ import (
 	kubeletv1beta1 "k8s.io/kubelet/config/v1beta1"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 func testOperators() {
@@ -91,7 +92,7 @@ func testOperators() {
 		))
 
 		By("Checking images are tagged with expected digest")
-		ckeImages := cke.CKEImages()
+		ckeImages := images.CKE()
 		fullRefs := make([]string, 0, len(ckeImages))
 		digestRefs := make([]string, 0, len(ckeImages))
 		tagRefs := make([]string, 0, len(ckeImages))

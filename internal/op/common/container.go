@@ -8,12 +8,13 @@ import (
 	"github.com/cybozu-go/well"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 type runContainerCommand struct {
 	nodes     []*cke.Node
 	name      string
-	img       cke.Image
+	img       images.Image
 	opts      []string
 	optsMap   map[string][]string
 	params    cke.ServiceParams
@@ -27,7 +28,7 @@ type runContainerCommand struct {
 type RunOption func(c *runContainerCommand)
 
 // RunContainerCommand returns a Commander to run or restart a system container.
-func RunContainerCommand(nodes []*cke.Node, name string, img cke.Image, opts ...RunOption) cke.Commander {
+func RunContainerCommand(nodes []*cke.Node, name string, img images.Image, opts ...RunOption) cke.Commander {
 	c := &runContainerCommand{nodes: nodes, name: name, img: img}
 	for _, f := range opts {
 		f(c)

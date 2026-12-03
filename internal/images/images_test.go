@@ -1,4 +1,4 @@
-package cke
+package images
 
 import (
 	"encoding/json"

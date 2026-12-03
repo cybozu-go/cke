@@ -52,12 +52,12 @@ $ go mod tidy
 
 ### Update container images
 
-`images.json` contains the container image references (repository, tag and digest) used by CKE.
+`internal/images/images.json` contains the container image references (repository, tag and digest) used by CKE.
 It is updated by `hack/update-images`.
 The tool fetches the highest version tag of each image from the GitHub Packages API.
-CKE embeds `images.json` and uses the images in it.
+CKE embeds `internal/images/images.json` and uses the images in it.
 
-An entry of `images.json` may have `tag_prefix`, e.g. `"1.36"` for Kubernetes.
+An entry of `internal/images/images.json` may have `tag_prefix`, e.g. `"1.36"` for Kubernetes.
 Then `hack/update-images` uses only the tags that start with it, such as `1.36.6.1`.
 The minor version of Kubernetes does not go up by itself.
 
@@ -66,15 +66,15 @@ To change the minor version of Kubernetes, update `tag_prefix` as follows, and t
 ```console
 $ K8S_MINOR=1.37
 $ jq --arg v ${K8S_MINOR} '.cke.kubernetes.tag_prefix = $v | .localproxy.kubernetes.tag_prefix = $v' \
-    images.json > images.json.tmp
-$ mv images.json.tmp images.json
+    internal/images/images.json > images.json.tmp
+$ mv images.json.tmp internal/images/images.json
 $ make images
 ```
 
 To add an image, follow these steps:
 
-1. Add an entry that has only `repository` to `images.json`.
-2. Define the variable in `images.go`.
+1. Add an entry that has only `repository` to `internal/images/images.json`.
+2. Define the variable in `internal/images/images.go`.
 3. Run `make images`. It fills in the tag and the digest.
 
 Prerequisites: the `gh` CLI must be installed and authenticated with the `read:packages` scope.
@@ -89,13 +89,13 @@ Then run:
 $ make images
 ```
 
-This rewrites only `images.json`.
+This rewrites only `internal/images/images.json`.
 `internal/static/resources.go` is not updated automatically; update it manually as described in the next section.
 
 ### Update the Kubernetes resource definitions embedded in CKE
 
 The Kubernetes resource definitions embedded in CKE are defined in `./internal/static/resources.go`.
-This needs to be updated by `make static` whenever `images.json` or `./internal/static/*.yml` updates.
+This needs to be updated by `make static` whenever `internal/images/images.json` or `./internal/static/*.yml` updates.
 
 ### Update `cke-tools`
 

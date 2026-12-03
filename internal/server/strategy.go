@@ -10,6 +10,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/clusterdns"
 	"github.com/cybozu-go/cke/internal/op/etcd"
@@ -213,11 +214,11 @@ func k8sOps(c *cke.Cluster, nf *NodeFilter, cs *cke.ClusterStatus, maxConcurrent
 	}
 	if nodes := nf.SSHConnected(nf.ProxyStopped(nf.AllNodes())); len(nodes) > 0 {
 		max := min(len(nodes), maxConcurrentUpdates)
-		ops = append(ops, k8s.KubeProxyBootOp(nodes[:max], cke.KubernetesImage, c.Name, "", c.Options.Proxy))
+		ops = append(ops, k8s.KubeProxyBootOp(nodes[:max], images.Kubernetes, c.Name, "", c.Options.Proxy))
 	}
 	if nodes := nf.SSHConnected(nf.ProxyOutdated(nf.AllNodes(), c.Options.Proxy)); len(nodes) > 0 {
 		max := min(len(nodes), maxConcurrentUpdates)
-		ops = append(ops, k8s.KubeProxyRestartOp(nodes[:max], cke.KubernetesImage, c.Name, "", c.Options.Proxy))
+		ops = append(ops, k8s.KubeProxyRestartOp(nodes[:max], images.Kubernetes, c.Name, "", c.Options.Proxy))
 	}
 	if nodes := nf.SSHConnected(nf.ProxyRunningUnexpectedly(nf.AllNodes())); len(nodes) > 0 {
 		max := min(len(nodes), maxConcurrentUpdates)

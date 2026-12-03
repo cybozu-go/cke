@@ -7,6 +7,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -18,7 +19,7 @@ const (
 
 type kubeProxyBootOp struct {
 	nodes []*cke.Node
-	image cke.Image
+	image images.Image
 
 	cluster string
 	ap      string
@@ -29,7 +30,7 @@ type kubeProxyBootOp struct {
 }
 
 // KubeProxyBootOp returns an Operator to boot kube-proxy.
-func KubeProxyBootOp(nodes []*cke.Node, img cke.Image, cluster, ap string, params cke.ProxyParams) cke.Operator {
+func KubeProxyBootOp(nodes []*cke.Node, img images.Image, cluster, ap string, params cke.ProxyParams) cke.Operator {
 	return &kubeProxyBootOp{
 		nodes:   nodes,
 		image:   img,

@@ -11,6 +11,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 func testLocalProxy() {
@@ -65,9 +66,9 @@ func testLocalProxy() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(inspects).To(HaveLen(2))
 
-		expected := map[string]cke.Image{
-			"/kube-proxy":  cke.LocalProxyKubernetesImage,
-			"/cke-unbound": cke.LocalProxyUnboundImage,
+		expected := map[string]images.Image{
+			"/kube-proxy":  images.LocalProxyKubernetes,
+			"/cke-unbound": images.LocalProxyUnbound,
 		}
 		for _, inspect := range inspects {
 			fmt.Fprintf(GinkgoWriter, "container=%s image=%s\n", inspect.Name, inspect.Config.Image)

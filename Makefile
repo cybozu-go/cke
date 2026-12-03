@@ -42,7 +42,7 @@ fmt:
 install:
 	go install ./cmd/...
 
-IMAGES_JSON = images.json
+IMAGES_JSON = internal/images/images.json
 
 .PHONY: images
 images:

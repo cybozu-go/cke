@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-// image is an entry of images.json. Keep the JSON fields in sync with imageSpec in images.go.
+// image is an entry of images.json. Keep the JSON fields in sync with imageSpec in internal/images/images.go.
 type image struct {
 	Repository string `json:"repository"`
 	TagPrefix  string `json:"tag_prefix,omitempty"` // e.g. "1.36": use only the tags such as "1.36.6.1"

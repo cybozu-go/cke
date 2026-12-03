@@ -11,6 +11,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/equality"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/etcd"
 	"github.com/cybozu-go/cke/internal/op/k8s"
@@ -91,7 +92,7 @@ func (nf *NodeFilter) RiversOutdated(targets []*cke.Node) (nodes []*cke.Node) {
 		switch {
 		case !st.Running:
 			// stopped nodes are excluded
-		case !cke.ToolsImage.MatchesRef(st.Image):
+		case !images.Tools.MatchesRef(st.Image):
 			fallthrough
 		case !currentBuiltIn.Equal(st.BuiltInParams):
 			fallthrough
@@ -122,7 +123,7 @@ func (nf *NodeFilter) EtcdRiversOutdated(targets []*cke.Node) (nodes []*cke.Node
 		switch {
 		case !st.Running:
 			// stopped nodes are excluded
-		case !cke.ToolsImage.MatchesRef(st.Image):
+		case !images.Tools.MatchesRef(st.Image):
 			fallthrough
 		case !currentBuiltIn.Equal(st.BuiltInParams):
 			fallthrough
@@ -328,7 +329,7 @@ func (nf *NodeFilter) EtcdOutdatedMembers() (nodes []*cke.Node) {
 		}
 		currentBuiltIn := etcd.BuiltInParams(n, []string{}, "new")
 		switch {
-		case !cke.EtcdImage.MatchesRef(st.Image):
+		case !images.Etcd.MatchesRef(st.Image):
 			fallthrough
 		case !etcdEqualParams(st.BuiltInParams, currentBuiltIn):
 			fallthrough
@@ -393,7 +394,7 @@ func (nf *NodeFilter) APIServerOutdated(targets []*cke.Node) (nodes []*cke.Node)
 		switch {
 		case !st.Running:
 			// stopped nodes are excluded
-		case !cke.KubernetesImage.MatchesRef(st.Image):
+		case !images.Kubernetes.MatchesRef(st.Image):
 			fallthrough
 		case !currentBuiltIn.Equal(st.BuiltInParams):
 			fallthrough
@@ -424,7 +425,7 @@ func (nf *NodeFilter) ControllerManagerOutdated(targets []*cke.Node) (nodes []*c
 		switch {
 		case !st.Running:
 			// stopped nodes are excluded
-		case !cke.KubernetesImage.MatchesRef(st.Image):
+		case !images.Kubernetes.MatchesRef(st.Image):
 			fallthrough
 		case !currentBuiltIn.Equal(st.BuiltInParams):
 			fallthrough
@@ -458,7 +459,7 @@ func (nf *NodeFilter) SchedulerOutdated(targets []*cke.Node, params cke.Schedule
 		switch {
 		case !st.Running:
 			// stopped nodes are excluded
-		case !cke.KubernetesImage.MatchesRef(st.Image):
+		case !images.Kubernetes.MatchesRef(st.Image):
 			fallthrough
 		case !currentBuiltIn.Equal(st.BuiltInParams):
 			fallthrough
@@ -525,7 +526,7 @@ func (nf *NodeFilter) KubeletOutdated(targets []*cke.Node) (nodes []*cke.Node) {
 			// stopped nodes are excluded
 		case kubeletRuntimeChanged(st.BuiltInParams, currentBuiltIn):
 			log.Warn("kubelet's container runtime cannot be changed", nil)
-		case !cke.KubernetesImage.MatchesRef(st.Image):
+		case !images.Kubernetes.MatchesRef(st.Image):
 			fallthrough
 		case !currentBuiltIn.Equal(st.BuiltInParams):
 			fallthrough
@@ -649,7 +650,7 @@ func (nf *NodeFilter) ProxyOutdated(targets []*cke.Node, params cke.ProxyParams)
 		switch {
 		case !st.Running:
 			// stopped nodes are excluded
-		case !cke.KubernetesImage.MatchesRef(st.Image):
+		case !images.Kubernetes.MatchesRef(st.Image):
 			fallthrough
 		case !currentBuiltIn.Equal(st.BuiltInParams):
 			fallthrough

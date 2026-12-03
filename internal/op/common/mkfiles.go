@@ -11,6 +11,7 @@ import (
 	"github.com/cybozu-go/well"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 const defaultFileMode = 0o644
@@ -155,7 +156,7 @@ func (c *FilesBuilder) Run(ctx context.Context, inf cke.Infrastructure, _ string
 			data := buf.String()
 
 			ce := inf.Engine(n.Address)
-			return ce.RunWithInput(cke.ToolsImage, binds, "write_files", data, "/mnt")
+			return ce.RunWithInput(images.Tools, binds, "write_files", data, "/mnt")
 		})
 	}
 	env.Stop()
