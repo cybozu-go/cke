@@ -6,6 +6,8 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+## [1.36.1]
+
 ### Added
 
 - Let CKECLI_CONFIG set the default config file of ckecli in [#964](https://github.com/cybozu-go/cke/pull/964)
@@ -80,5 +82,6 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 - See [release-1.13/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.13/CHANGELOG.md) for changes in CKE 1.13.
 - See [release-1.12/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.12/CHANGELOG.md) for changes in CKE 1.12.
 
-[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.36.0...HEAD
+[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.36.1...HEAD
+[1.36.1]: https://github.com/cybozu-go/cke/compare/v1.36.0...v1.36.1
 [1.36.0]: https://github.com/cybozu-go/cke/compare/v1.35.8...v1.36.0
