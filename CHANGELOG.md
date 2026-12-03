@@ -6,6 +6,11 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+### Changed
+
+- Configure the automatic tidy with the cke AppRole in `ckecli vault init` in [#967](https://github.com/cybozu-go/cke/pull/967)
+    - `ckecli vault init` of v1.36.1 failed if the administrator was not allowed to write the data under `cke/`
+
 ## [1.36.1]
 
 ### Added

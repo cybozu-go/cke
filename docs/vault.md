@@ -76,6 +76,7 @@ CKE needs permissions on the secrets engines under `cke/` for the following oper
 - Managing the roles of the PKI secrets engines.
 - Reading and writing the secrets in `cke/secrets`.
 - Generating the root certificates in `ckecli vault init`.
+- Configuring the automatic tidy in `ckecli vault init`.
 
 So CKE is allowed to do almost all operations on the secrets engines under `cke/`.
 `ckecli vault init` creates the `cke` policy with the following settings.
@@ -153,21 +154,21 @@ If `VAULT_TOKEN` is not set, it asks for the username and password of the userpa
 `ckecli vault init` does the following steps in order.
 
 1. Mounts the secrets engines listed in [Secrets engines](#secrets-engines).
-2. Configures the automatic tidy of each PKI secrets engine.
-   See [Automatic tidy of expired certificates](#automatic-tidy-of-expired-certificates).
-3. Creates the `cke` policy.
+2. Creates the `cke` policy.
    See [Policy](#policy).
-4. Creates the `cke` AppRole, and configures CKE to log in to Vault with it.
+3. Creates the `cke` AppRole, and configures CKE to log in to Vault with it.
    See [AppRole](#approle).
-5. Generates the root certificate of each CA, and stores it in etcd.
-   See [Root certificates](#root-certificates).
-6. Creates the initial cipher key in the `k8s` secret.
+4. Generates the root certificate of each CA, and stores it in etcd.
+   It also configures the automatic tidy of the PKI secrets engine of the CA.
+   See [Root certificates](#root-certificates) and [Automatic tidy of expired certificates](#automatic-tidy-of-expired-certificates).
+5. Creates the initial cipher key in the `k8s` secret.
    See [Secrets in `cke/secrets`](#secrets-in-ckesecrets).
 
-`ckecli vault init` uses the administrator token for steps 1 to 4.
-For steps 5 and 6, it logs in to Vault with the `cke` AppRole.
+`ckecli vault init` uses the administrator token for steps 1 to 3.
+For steps 4 and 5, it logs in to Vault with the `cke` AppRole.
+So the administrator does not need permissions on the data under `cke/`.
 It uses the Vault configuration in etcd for the login.
-So if the Vault configuration in etcd is wrong, steps 5 and 6 fail.
+So if the Vault configuration in etcd is wrong, steps 4 and 5 fail.
 
 You can run `ckecli vault init` again.
 It does not overwrite the existing secrets engines, Vault configuration, root certificates and cipher key.

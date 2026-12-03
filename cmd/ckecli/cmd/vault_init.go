@@ -139,13 +139,6 @@ func initVault(ctx context.Context) error {
 		return err
 	}
 
-	for _, ca := range cas {
-		err = configureAutoTidy(ctx, vc, ca)
-		if err != nil {
-			return err
-		}
-	}
-
 	err = vc.Sys().PutPolicy("cke", ckePolicy)
 	if err != nil {
 		return err
@@ -199,8 +192,14 @@ func initVault(ctx context.Context) error {
 		return err
 	}
 
+	// Write the data under cke/ with the cke AppRole.
+	// The administrator may not be allowed to write it.
 	for _, ca := range cas {
 		err = createRootCA(ctx, vc2, ca)
+		if err != nil {
+			return err
+		}
+		err = configureAutoTidy(ctx, vc2, ca)
 		if err != nil {
 			return err
 		}
@@ -333,11 +332,11 @@ This command does the following:
 
     * Mount the PKI secrets engines for the CAs of CKE under cke/.
     * Mount the KV secrets engine at cke/secrets.
-    * Configure the automatic tidy of the PKI secrets engines
-      to remove expired and revoked certificates.
     * Create the "cke" policy to use the secrets engines under cke/.
     * Create the AppRole for CKE, and configure CKE to log in to Vault with it.
     * Generate the root certificates of the CAs, and store them in etcd.
+    * Configure the automatic tidy of the PKI secrets engines
+      to remove expired and revoked certificates.
     * Create the initial cipher key for Kubernetes Secrets.
 
 This command asks for the username and password for Vault authentication
