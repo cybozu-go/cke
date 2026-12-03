@@ -17,6 +17,24 @@ func testCKECLI() {
 	It("should be able to re-run vault init", func() {
 		execSafeAt(host1, "env", "VAULT_TOKEN=cybozu", "VAULT_ADDR=http://10.0.0.11:8200",
 			"/opt/bin/ckecli", "vault", "init")
+
+		By("checking the automatic tidy of the PKI secrets engines")
+		for _, ca := range cke.CAKeys {
+			stdout := execSafeAt(host1, "env", "VAULT_TOKEN=cybozu", "VAULT_ADDR=http://10.0.0.11:8200",
+				"/opt/bin/vault", "read", "-format=json", cke.VaultPKIKey(ca)+"/config/auto-tidy")
+			var secret struct {
+				Data struct {
+					Enabled          bool `json:"enabled"`
+					TidyCertStore    bool `json:"tidy_cert_store"`
+					TidyRevokedCerts bool `json:"tidy_revoked_certs"`
+				} `json:"data"`
+			}
+			err := json.Unmarshal(stdout, &secret)
+			Expect(err).NotTo(HaveOccurred(), "ca=%s, stdout=%s", ca, stdout)
+			Expect(secret.Data.Enabled).To(BeTrue(), "ca=%s", ca)
+			Expect(secret.Data.TidyCertStore).To(BeTrue(), "ca=%s", ca)
+			Expect(secret.Data.TidyRevokedCerts).To(BeTrue(), "ca=%s", ca)
+		}
 	})
 
 	It("should create etcd users with limited access rights", func() {

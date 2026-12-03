@@ -4,10 +4,11 @@ HashiCorp Vault
 CKE depends on [Vault][] for the following features:
 
 - Issuing certificates for etcd and Kubernetes.
-  CKE has a certificate authority (CA) for each purpose, and Vault works as these CAs.
-  See [Secrets engines](#secrets-engines) for the list.
-  CKE also removes expired and revoked certificates periodically.
-  See [Tidy up expired certificates](#tidy-up-expired-certificates).
+  - CKE has a certificate authority (CA) for each purpose, and Vault works as these CAs.
+  - See [Secrets engines](#secrets-engines) for the list.
+- Removing expired and revoked certificates periodically.
+  - CKE enables the automatic tidy of Vault for it.
+  - See [Automatic tidy of expired certificates](#automatic-tidy-of-expired-certificates).
 - Storing SSH private keys to log in to nodes.
 - Storing cipher keys to encrypt Kubernetes Secrets at rest.
 
@@ -47,19 +48,13 @@ The root certificates are also stored in etcd.
 They are public, so they are not encrypted.
 See [CA certificates](schema.md#ca-certificates) for the keys.
 
-### Tidy up expired certificates
+### Automatic tidy of expired certificates
 
-CKE removes expired and revoked certificates from the PKI secrets engines.
-It calls the [tidy API][PKI tidy API] of each PKI secrets engine listed in [Secrets engines](#secrets-engines).
-This is equivalent to the following command:
+Vault removes expired and revoked certificates from the PKI secrets engines by its [automatic tidy][PKI auto-tidy API].
+`ckecli vault init` configures it for each PKI secrets engine listed in [Secrets engines](#secrets-engines).
+The interval of the automatic tidy is 1 hour.
 
-```console
-vault write <path>/tidy tidy_cert_store=true tidy_revoked_certs=true safety_buffer=1m
-```
-
-`<path>` is the path of the PKI secrets engine, such as `cke/ca-server`.
-
-The leader of CKE runs it every `--certs-gc-interval` (1h by default).
+For a cluster set up by an older version of `ckecli vault init`, run `ckecli vault init` again to configure the automatic tidy.
 
 ### Secrets in `cke/secrets`
 
@@ -79,7 +74,6 @@ CKE needs permissions on the secrets engines under `cke/` for the following oper
 
 - Issuing certificates.
 - Managing the roles of the PKI secrets engines.
-- Tidying up expired certificates.
 - Reading and writing the secrets in `cke/secrets`.
 - Generating the root certificates in `ckecli vault init`.
 
@@ -159,27 +153,29 @@ If `VAULT_TOKEN` is not set, it asks for the username and password of the userpa
 `ckecli vault init` does the following steps in order.
 
 1. Mounts the secrets engines listed in [Secrets engines](#secrets-engines).
-2. Creates the `cke` policy.
+2. Configures the automatic tidy of each PKI secrets engine.
+   See [Automatic tidy of expired certificates](#automatic-tidy-of-expired-certificates).
+3. Creates the `cke` policy.
    See [Policy](#policy).
-3. Creates the `cke` AppRole, and configures CKE to log in to Vault with it.
+4. Creates the `cke` AppRole, and configures CKE to log in to Vault with it.
    See [AppRole](#approle).
-4. Generates the root certificate of each CA, and stores it in etcd.
+5. Generates the root certificate of each CA, and stores it in etcd.
    See [Root certificates](#root-certificates).
-5. Creates the initial cipher key in the `k8s` secret.
+6. Creates the initial cipher key in the `k8s` secret.
    See [Secrets in `cke/secrets`](#secrets-in-ckesecrets).
 
-`ckecli vault init` uses the administrator token for steps 1 to 3.
-For steps 4 and 5, it logs in to Vault with the `cke` AppRole.
+`ckecli vault init` uses the administrator token for steps 1 to 4.
+For steps 5 and 6, it logs in to Vault with the `cke` AppRole.
 It uses the Vault configuration in etcd for the login.
-So if the Vault configuration in etcd is wrong, steps 4 and 5 fail.
+So if the Vault configuration in etcd is wrong, steps 5 and 6 fail.
 
 You can run `ckecli vault init` again.
 It does not overwrite the existing secrets engines, Vault configuration, root certificates and cipher key.
-It overwrites the `cke` policy every time.
+It overwrites the automatic tidy configuration and the `cke` policy every time.
 
 
 [Vault]: https://www.vaultproject.io/
 [PKI secrets engine]: https://developer.hashicorp.com/vault/docs/secrets/pki
 [KV secrets engine v1]: https://developer.hashicorp.com/vault/docs/secrets/kv/kv-v1
 [AppRole]: https://developer.hashicorp.com/vault/docs/auth/approle
-[PKI tidy API]: https://developer.hashicorp.com/vault/api-docs/secret/pki#tidy
+[PKI auto-tidy API]: https://developer.hashicorp.com/vault/api-docs/secret/pki#set-automatic-tidy-configuration

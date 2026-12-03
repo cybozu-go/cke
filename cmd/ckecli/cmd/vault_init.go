@@ -139,6 +139,13 @@ func initVault(ctx context.Context) error {
 		return err
 	}
 
+	for _, ca := range cas {
+		err = configureAutoTidy(ctx, vc, ca)
+		if err != nil {
+			return err
+		}
+	}
+
 	err = vc.Sys().PutPolicy("cke", ckePolicy)
 	if err != nil {
 		return err
@@ -291,6 +298,26 @@ func createKV(ctx context.Context, vc *vault.Client) error {
 	return nil
 }
 
+// configureAutoTidy configures the automatic tidy of the PKI secrets engine.
+// Vault removes expired and revoked certificates by it periodically.
+// It overwrites the existing configuration.
+func configureAutoTidy(ctx context.Context, vc *vault.Client, ca caParams) error {
+	pkiKey := cke.VaultPKIKey(ca.key)
+	_, err := vc.Logical().WriteWithContext(ctx, path.Join(pkiKey, "config/auto-tidy"), map[string]any{
+		"enabled":            true,
+		"interval_duration":  "1h",
+		"tidy_cert_store":    true,
+		"tidy_revoked_certs": true,
+		"safety_buffer":      "1m",
+	})
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("configured auto-tidy on %s\n", pkiKey)
+	return nil
+}
+
 var vaultInitCfg struct {
 	caCertFile string
 	endpoint   string
@@ -306,6 +333,8 @@ This command does the following:
 
     * Mount the PKI secrets engines for the CAs of CKE under cke/.
     * Mount the KV secrets engine at cke/secrets.
+    * Configure the automatic tidy of the PKI secrets engines
+      to remove expired and revoked certificates.
     * Create the "cke" policy to use the secrets engines under cke/.
     * Create the AppRole for CKE, and configure CKE to log in to Vault with it.
     * Generate the root certificates of the CAs, and store them in etcd.
