@@ -8,15 +8,15 @@ Use the Go version specified in [`go.mod`](go.mod).
 ## Starting development for a new Kubernetes minor release
 
 Each CKE release corresponds to a Kubernetes version.
-For example, CKE 1.16.x corresponds to Kubernetes 1.16.x.
+For example, CKE 1.36.x corresponds to Kubernetes 1.36.x.
 
 When we start development for a new Kubernetes minor release on the `main` branch,
 create a maintenance branch for the previous Kubernetes minor release.
-For example, when we start development for Kubernetes 1._17_, create and push `release-1.16`
+For example, when we start development for Kubernetes 1._37_, create and push `release-1.36`
 branch as follows:
 
 ```console
-$ MINOR_VERSION=1.16
+$ MINOR_VERSION=1.36
 $ git fetch origin
 $ git checkout -b release-${MINOR_VERSION} origin/main
 $ git push -u origin release-${MINOR_VERSION}
@@ -28,7 +28,7 @@ and add a link to the change log of the maintenance branch to the "Ancient chang
 ```markdown
 ## Ancient changes
 
-- See [release-1.16/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.16/CHANGELOG.md) for changes in CKE 1.16.
+- See [release-1.36/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.36/CHANGELOG.md) for changes in CKE 1.36.
 ```
 
 ### Update `k8s.io` modules
@@ -38,7 +38,7 @@ These modules are released together, and `v0.X.Y` corresponds to Kubernetes `1.X
 Update all of them to the same version as follows:
 
 ```console
-$ MODULE_VERSION=0.17.4
+$ MODULE_VERSION=0.37.0
 $ go get \
     k8s.io/api@v${MODULE_VERSION} \
     k8s.io/apimachinery@v${MODULE_VERSION} \
@@ -102,7 +102,7 @@ This needs to be updated by `make static` whenever `internal/images/images.json`
 Edit [`tools/Makefile`](tools/Makefile) and update `CNI_PLUGIN_VERSION` for the [latest release](https://github.com/containernetworking/plugins/releases).
 Edit [`tools/CHANGELOG.md`](tools/CHANGELOG.md) to prepare the new version.
 
-After these changes are merged, create and push a tag like `tools-1.17.0`.
+After these changes are merged, create and push a tag like `tools-1.37.0`.
 Read [`tools/RELEASE.md`](tools/RELEASE.md) for details.
 
 ## Back-porting fixes
@@ -111,7 +111,7 @@ When vulnerabilities or critical issues are found in the main branch,
 consider back-porting the fixes to older branches as follows:
 
 ```console
-$ MINOR_VERSION=1.16
+$ MINOR_VERSION=1.36
 $ PR_NUMBER=123 # The number of the pull request to back-port
 
 $ MERGE_COMMIT=$(gh pr view ${PR_NUMBER} --json mergeCommit -q .mergeCommit.oid)
