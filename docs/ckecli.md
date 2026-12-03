@@ -10,6 +10,12 @@ $ ckecli [--config FILE] <subcommand> args...
 | `--config`  | `/etc/cke/config.yml` | config file path    |
 | `--version` |                       | show ckecli version |
 
+| Environment variable | Default value | Description                                            |
+| -------------------- | ------------- | ------------------------------------------------------ |
+| `CKECLI_CONFIG`      | ""            | Default config file path when `--config` is not given. |
+
+An empty variable is the same as an unset one.
+
 - [`ckecli cluster`](#ckecli-cluster)
   - [`ckecli cluster set FILE`](#ckecli-cluster-set-file)
   - [`ckecli cluster get`](#ckecli-cluster-get)

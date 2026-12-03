@@ -6,6 +6,10 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+### Added
+
+- Let CKECLI_CONFIG set the default config file of ckecli in [#964](https://github.com/cybozu-go/cke/pull/964)
+
 ### Changed
 
 - Output a reconcile ID in the logs of the control loop in [#958](https://github.com/cybozu-go/cke/pull/958)

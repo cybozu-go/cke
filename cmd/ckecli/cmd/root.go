@@ -97,6 +97,14 @@ func Execute() {
 	}
 }
 
+// envOrDefault returns the value of the environment variable key, or def if it is unset or empty.
+func envOrDefault(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
 func init() {
-	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "/etc/cke/config.yml", "config file")
+	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", envOrDefault("CKECLI_CONFIG", "/etc/cke/config.yml"), "config file (env: CKECLI_CONFIG)")
 }
