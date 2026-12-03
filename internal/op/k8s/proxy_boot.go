@@ -18,6 +18,7 @@ const (
 
 type kubeProxyBootOp struct {
 	nodes []*cke.Node
+	image cke.Image
 
 	cluster string
 	ap      string
@@ -28,9 +29,10 @@ type kubeProxyBootOp struct {
 }
 
 // KubeProxyBootOp returns an Operator to boot kube-proxy.
-func KubeProxyBootOp(nodes []*cke.Node, cluster, ap string, params cke.ProxyParams) cke.Operator {
+func KubeProxyBootOp(nodes []*cke.Node, img cke.Image, cluster, ap string, params cke.ProxyParams) cke.Operator {
 	return &kubeProxyBootOp{
 		nodes:   nodes,
+		image:   img,
 		ap:      ap,
 		cluster: cluster,
 		params:  params,
@@ -46,7 +48,7 @@ func (o *kubeProxyBootOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.KubernetesImage)
+		return common.ImagePullCommand(o.nodes, o.image)
 	case 1:
 		o.step++
 		return prepareProxyFilesCommand{cluster: o.cluster, ap: o.ap, files: o.files, params: o.params}
@@ -64,7 +66,7 @@ func (o *kubeProxyBootOp) NextCommand() cke.Commander {
 			params := ProxyParams()
 			paramsMap[n.Address] = params
 		}
-		return common.RunContainerCommand(o.nodes, op.KubeProxyContainerName, cke.KubernetesImage,
+		return common.RunContainerCommand(o.nodes, op.KubeProxyContainerName, o.image,
 			common.WithOpts(opts),
 			common.WithParamsMap(paramsMap),
 			common.WithExtra(o.params.ServiceParams))

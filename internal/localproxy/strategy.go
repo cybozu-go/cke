@@ -21,10 +21,10 @@ func decideOps(c *cke.Cluster, currentAP string, st *status) (newAP string, ops 
 	apURL := cke.APIServerURL(newAP)
 
 	if !st.proxyRunning {
-		ops = append(ops, k8s.KubeProxyBootOp(ckeNodes, c.Name, apURL, c.Options.Proxy))
+		ops = append(ops, k8s.KubeProxyBootOp(ckeNodes, cke.LocalProxyKubernetesImage, c.Name, apURL, c.Options.Proxy))
 	} else {
-		if newAP != currentAP || !cke.KubernetesImage.MatchesRunning(st.proxyImage) {
-			ops = append(ops, k8s.KubeProxyRestartOp(ckeNodes, c.Name, apURL, c.Options.Proxy))
+		if newAP != currentAP || !cke.LocalProxyKubernetesImage.MatchesRef(st.proxyImage) {
+			ops = append(ops, k8s.KubeProxyRestartOp(ckeNodes, cke.LocalProxyKubernetesImage, c.Name, apURL, c.Options.Proxy))
 		}
 	}
 
@@ -33,7 +33,7 @@ func decideOps(c *cke.Cluster, currentAP string, st *status) (newAP string, ops 
 		return
 	}
 
-	if !bytes.Equal(st.unboundConf, st.desiredUnboundConf) || !cke.UnboundImage.MatchesRunning(st.unboundImage) {
+	if !bytes.Equal(st.unboundConf, st.desiredUnboundConf) || !cke.LocalProxyUnboundImage.MatchesRef(st.unboundImage) {
 		ops = append(ops, &unboundRestartOp{conf: st.desiredUnboundConf})
 	}
 

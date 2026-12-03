@@ -213,11 +213,11 @@ func k8sOps(c *cke.Cluster, nf *NodeFilter, cs *cke.ClusterStatus, maxConcurrent
 	}
 	if nodes := nf.SSHConnected(nf.ProxyStopped(nf.AllNodes())); len(nodes) > 0 {
 		max := min(len(nodes), maxConcurrentUpdates)
-		ops = append(ops, k8s.KubeProxyBootOp(nodes[:max], c.Name, "", c.Options.Proxy))
+		ops = append(ops, k8s.KubeProxyBootOp(nodes[:max], cke.KubernetesImage, c.Name, "", c.Options.Proxy))
 	}
 	if nodes := nf.SSHConnected(nf.ProxyOutdated(nf.AllNodes(), c.Options.Proxy)); len(nodes) > 0 {
 		max := min(len(nodes), maxConcurrentUpdates)
-		ops = append(ops, k8s.KubeProxyRestartOp(nodes[:max], c.Name, "", c.Options.Proxy))
+		ops = append(ops, k8s.KubeProxyRestartOp(nodes[:max], cke.KubernetesImage, c.Name, "", c.Options.Proxy))
 	}
 	if nodes := nf.SSHConnected(nf.ProxyRunningUnexpectedly(nf.AllNodes())); len(nodes) > 0 {
 		max := min(len(nodes), maxConcurrentUpdates)

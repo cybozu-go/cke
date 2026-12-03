@@ -66,8 +66,8 @@ func testLocalProxy() {
 		Expect(inspects).To(HaveLen(2))
 
 		expected := map[string]cke.Image{
-			"/kube-proxy":  cke.KubernetesImage,
-			"/cke-unbound": cke.UnboundImage,
+			"/kube-proxy":  cke.LocalProxyKubernetesImage,
+			"/cke-unbound": cke.LocalProxyUnboundImage,
 		}
 		for _, inspect := range inspects {
 			fmt.Fprintf(GinkgoWriter, "container=%s image=%s\n", inspect.Name, inspect.Config.Image)

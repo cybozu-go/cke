@@ -42,9 +42,12 @@ fmt:
 install:
 	go install ./cmd/...
 
+IMAGES_JSON = images.json
+
 .PHONY: images
 images:
-	go run ./hack/update-images
+	go run ./hack/update-images $(IMAGES_JSON) > $(IMAGES_JSON).tmp || { rm -f $(IMAGES_JSON).tmp; exit 1; }
+	mv $(IMAGES_JSON).tmp $(IMAGES_JSON)
 
 .PHONY: gqlgen
 gqlgen:
