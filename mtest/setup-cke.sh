@@ -26,7 +26,24 @@ run_vault() {
     done
 
     vault auth enable approle
-    ckecli vault init
+
+    # Run ckecli vault init as an administrator that cannot write the data under cke/.
+    # Some real environments do not allow the administrator to write it.
+    vault policy write mtest-limited-admin - <<'EOF'
+path "sys/mounts" {
+  capabilities = ["read"]
+}
+path "sys/mounts/*" {
+  capabilities = ["create", "read", "update"]
+}
+path "sys/policies/acl/*" {
+  capabilities = ["create", "read", "update"]
+}
+path "auth/approle/role/*" {
+  capabilities = ["create", "read", "update"]
+}
+EOF
+    VAULT_TOKEN=$(vault token create -policy=mtest-limited-admin -field=token) ckecli vault init
     ckecli vault ssh-privkey /data/mtest_key
 
     # admin role need to be created here to generate .kube/config
