@@ -7,6 +7,7 @@ import (
 	kubeletv1beta1 "k8s.io/kubelet/config/v1beta1"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -41,7 +42,7 @@ func (o *kubeletRestartOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.KubernetesImage)
+		return common.ImagePullCommand(o.nodes, images.Kubernetes)
 	case 1:
 		o.step++
 		return prepareKubeletConfigCommand{o.cluster, o.params, o.nodeStatuses, o.files}
@@ -59,7 +60,7 @@ func (o *kubeletRestartOp) NextCommand() cke.Commander {
 		for _, n := range o.nodes {
 			paramsMap[n.Address] = KubeletServiceParams(n, o.params)
 		}
-		return common.RunContainerCommand(o.nodes, op.KubeletContainerName, cke.KubernetesImage,
+		return common.RunContainerCommand(o.nodes, op.KubeletContainerName, images.Kubernetes,
 			common.WithOpts(opts),
 			common.WithParamsMap(paramsMap),
 			common.WithExtra(o.params.ServiceParams),

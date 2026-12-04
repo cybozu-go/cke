@@ -8,6 +8,7 @@ import (
 	"github.com/cybozu-go/log"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -42,7 +43,7 @@ func (o *addMemberOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(nodes, cke.EtcdImage)
+		return common.ImagePullCommand(nodes, images.Etcd)
 	case 1:
 		o.step++
 		return common.StopContainerCommand(o.targetNode, op.EtcdContainerName)
@@ -159,7 +160,7 @@ func (c addMemberCommand) Run(ctx context.Context, inf cke.Infrastructure, _ str
 		}
 	}
 
-	return ce.RunSystem(op.EtcdContainerName, cke.EtcdImage, c.opts, BuiltInParams(c.node, initialCluster, "existing"), c.extra)
+	return ce.RunSystem(op.EtcdContainerName, images.Etcd, c.opts, BuiltInParams(c.node, initialCluster, "existing"), c.extra)
 }
 
 func (c addMemberCommand) Command() cke.Command {

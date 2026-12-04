@@ -6,6 +6,9 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+- Manage the container image versions with `internal/images/images.json` in [#968](https://github.com/cybozu-go/cke/pull/968)
+- Sort the output of `ckecli images` by the image reference in [#968](https://github.com/cybozu-go/cke/pull/968)
+
 ## [1.35.8]
 
 ### Changed

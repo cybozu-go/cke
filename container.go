@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"github.com/opencontainers/selinux/go-selinux"
+
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 const (
@@ -22,15 +24,15 @@ const (
 // ContainerEngine defines interfaces for a container engine.
 type ContainerEngine interface {
 	// PullImage pulls an image.
-	PullImage(img Image) error
+	PullImage(img images.Image) error
 	// Run runs a container as a foreground process.
-	Run(img Image, binds []Mount, command string, args ...string) error
+	Run(img images.Image, binds []Mount, command string, args ...string) error
 	// RunWithInput runs a container as a foreground process with stdin as a string.
-	RunWithInput(img Image, binds []Mount, command, input string, args ...string) error
+	RunWithInput(img images.Image, binds []Mount, command, input string, args ...string) error
 	/// RunWithOutput runs a container as a foreground process and get stdout and stderr.
-	RunWithOutput(img Image, binds []Mount, command string, args ...string) ([]byte, []byte, error)
+	RunWithOutput(img images.Image, binds []Mount, command string, args ...string) ([]byte, []byte, error)
 	// RunSystem runs the named container as a system service.
-	RunSystem(name string, img Image, opts []string, params, extra ServiceParams) error
+	RunSystem(name string, img images.Image, opts []string, params, extra ServiceParams) error
 	// Exists returns if named system container exists.
 	Exists(name string) (bool, error)
 	// Stop stops the named system container.
@@ -67,7 +69,7 @@ type docker struct {
 	agent Agent
 }
 
-func (c docker) PullImage(img Image) error {
+func (c docker) PullImage(img images.Image) error {
 	stdout, stderr, err := c.agent.Run("docker image list --digests --format '{{.Repository}}:{{.Tag}}@{{.Digest}}'")
 	if err != nil {
 		return fmt.Errorf("%w, stdout: %s, stderr: %s", err, stdout, stderr)
@@ -92,7 +94,7 @@ func (c docker) PullImage(img Image) error {
 	return nil
 }
 
-func (c docker) Run(img Image, binds []Mount, command string, args ...string) error {
+func (c docker) Run(img images.Image, binds []Mount, command string, args ...string) error {
 	if err := c.PullImage(img); err != nil {
 		return err
 	}
@@ -121,7 +123,7 @@ func (c docker) Run(img Image, binds []Mount, command string, args ...string) er
 	return err
 }
 
-func (c docker) RunWithInput(img Image, binds []Mount, command, input string, args ...string) error {
+func (c docker) RunWithInput(img images.Image, binds []Mount, command, input string, args ...string) error {
 	if err := c.PullImage(img); err != nil {
 		return err
 	}
@@ -150,7 +152,7 @@ func (c docker) RunWithInput(img Image, binds []Mount, command, input string, ar
 	return c.agent.RunWithInput(strings.Join(runArgs, " "), input)
 }
 
-func (c docker) RunWithOutput(img Image, binds []Mount, command string, args ...string) ([]byte, []byte, error) {
+func (c docker) RunWithOutput(img images.Image, binds []Mount, command string, args ...string) ([]byte, []byte, error) {
 	if err := c.PullImage(img); err != nil {
 		return nil, nil, err
 	}
@@ -180,7 +182,7 @@ func (c docker) RunWithOutput(img Image, binds []Mount, command string, args ...
 	return stdout, stderr, err
 }
 
-func (c docker) RunSystem(name string, img Image, opts []string, params, extra ServiceParams) error {
+func (c docker) RunSystem(name string, img images.Image, opts []string, params, extra ServiceParams) error {
 	if err := c.PullImage(img); err != nil {
 		return err
 	}

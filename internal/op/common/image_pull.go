@@ -8,11 +8,12 @@ import (
 	"github.com/cybozu-go/well"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 type imagePullCommand struct {
 	nodes []*cke.Node
-	img   cke.Image
+	img   images.Image
 }
 
 const (
@@ -21,7 +22,7 @@ const (
 )
 
 // ImagePullCommand returns a Commander to pull an image on nodes.
-func ImagePullCommand(nodes []*cke.Node, img cke.Image) cke.Commander {
+func ImagePullCommand(nodes []*cke.Node, img images.Image) cke.Commander {
 	return imagePullCommand{nodes, img}
 }
 

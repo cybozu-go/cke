@@ -8,6 +8,7 @@ import (
 	"github.com/cybozu-go/well"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 type makeDirsCommand struct {
@@ -53,7 +54,7 @@ func (c makeDirsCommand) Run(ctx context.Context, inf cke.Infrastructure, _ stri
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
 		env.Go(func(ctx context.Context) error {
-			return ce.Run(cke.ToolsImage, binds, "make_directories", args...)
+			return ce.Run(images.Tools, binds, "make_directories", args...)
 		})
 	}
 	env.Stop()
