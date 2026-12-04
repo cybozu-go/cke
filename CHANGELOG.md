@@ -6,10 +6,14 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+## [1.36.2]
+
 ### Changed
 
 - Configure the automatic tidy with the cke AppRole in `ckecli vault init` in [#967](https://github.com/cybozu-go/cke/pull/967)
     - `ckecli vault init` of v1.36.1 failed if the administrator was not allowed to write the data under `cke/`
+- Manage the container image versions with `internal/images/images.json` in [#966](https://github.com/cybozu-go/cke/pull/966)
+- Sort the output of `ckecli images` by the image reference in [#966](https://github.com/cybozu-go/cke/pull/966)
 
 ## [1.36.1]
 
@@ -24,8 +28,6 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 - Use the automatic tidy of Vault to tidy up expired certificates in [#963](https://github.com/cybozu-go/cke/pull/963)
     - Run `ckecli vault init` again on existing clusters to configure the automatic tidy
     - Remove `--certs-gc-interval` of `cke`
-- Manage the container image versions with `internal/images/images.json` in [#966](https://github.com/cybozu-go/cke/pull/966)
-- Sort the output of `ckecli images` by the image reference in [#966](https://github.com/cybozu-go/cke/pull/966)
 
 ## [1.36.0]
 
@@ -89,6 +91,7 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 - See [release-1.13/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.13/CHANGELOG.md) for changes in CKE 1.13.
 - See [release-1.12/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.12/CHANGELOG.md) for changes in CKE 1.12.
 
-[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.36.1...HEAD
+[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.36.2...HEAD
+[1.36.2]: https://github.com/cybozu-go/cke/compare/v1.36.1...v1.36.2
 [1.36.1]: https://github.com/cybozu-go/cke/compare/v1.36.0...v1.36.1
 [1.36.0]: https://github.com/cybozu-go/cke/compare/v1.35.8...v1.36.0
