@@ -2,6 +2,7 @@ package k8s
 
 import (
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -34,7 +35,7 @@ func (o *schedulerRestartOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.KubernetesImage)
+		return common.ImagePullCommand(o.nodes, images.Kubernetes)
 	case 1:
 		o.step++
 		return prepareSchedulerFilesCommand{o.cluster, o.files, o.params}
@@ -43,7 +44,7 @@ func (o *schedulerRestartOp) NextCommand() cke.Commander {
 		return o.files
 	case 3:
 		o.step++
-		return common.RunContainerCommand(o.nodes, op.KubeSchedulerContainerName, cke.KubernetesImage,
+		return common.RunContainerCommand(o.nodes, op.KubeSchedulerContainerName, images.Kubernetes,
 			common.WithParams(SchedulerParams()),
 			common.WithExtra(o.params.ServiceParams),
 			common.WithRestart())

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -38,7 +39,7 @@ func (o *bootOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.EtcdImage)
+		return common.ImagePullCommand(o.nodes, images.Etcd)
 	case 1:
 		o.step++
 		return prepareEtcdCertificatesCommand{o.files}
@@ -62,7 +63,7 @@ func (o *bootOp) NextCommand() cke.Commander {
 		for _, n := range o.nodes {
 			paramsMap[n.Address] = BuiltInParams(n, initialCluster, "new")
 		}
-		return common.RunContainerCommand(o.nodes, op.EtcdContainerName, cke.EtcdImage,
+		return common.RunContainerCommand(o.nodes, op.EtcdContainerName, images.Etcd,
 			common.WithOpts(opts),
 			common.WithParamsMap(paramsMap),
 			common.WithExtra(o.params.ServiceParams))

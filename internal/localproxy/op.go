@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
 
@@ -34,7 +35,7 @@ func (o *unboundBootOp) NextCommand() cke.Commander {
 
 	switch o.step {
 	case 0:
-		return common.ImagePullCommand(ckeNodes, cke.UnboundImage)
+		return common.ImagePullCommand(ckeNodes, images.LocalProxyUnbound)
 	case 1:
 		files := common.NewFilesBuilder(ckeNodes)
 		_ = files.AddFile(context.Background(), "/etc/unbound/unbound.conf", func(context.Context, *cke.Node) ([]byte, error) {
@@ -42,7 +43,7 @@ func (o *unboundBootOp) NextCommand() cke.Commander {
 		})
 		return files
 	case 2:
-		return common.RunContainerCommand(ckeNodes, unboundContainerName, cke.UnboundImage,
+		return common.RunContainerCommand(ckeNodes, unboundContainerName, images.LocalProxyUnbound,
 			common.WithOpts([]string{"--cap-add=NET_BIND_SERVICE"}),
 			common.WithParams(cke.ServiceParams{
 				ExtraArguments: []string{"-c", "/etc/unbound/unbound.conf"},
@@ -84,7 +85,7 @@ func (o *unboundRestartOp) NextCommand() cke.Commander {
 
 	switch o.step {
 	case 0:
-		return common.ImagePullCommand(ckeNodes, cke.UnboundImage)
+		return common.ImagePullCommand(ckeNodes, images.LocalProxyUnbound)
 	case 1:
 		files := common.NewFilesBuilder(ckeNodes)
 		_ = files.AddFile(context.Background(), "/etc/unbound/unbound.conf", func(context.Context, *cke.Node) ([]byte, error) {
@@ -92,7 +93,7 @@ func (o *unboundRestartOp) NextCommand() cke.Commander {
 		})
 		return files
 	case 2:
-		return common.RunContainerCommand(ckeNodes, unboundContainerName, cke.UnboundImage,
+		return common.RunContainerCommand(ckeNodes, unboundContainerName, images.LocalProxyUnbound,
 			common.WithOpts([]string{"--cap-add=NET_BIND_SERVICE"}),
 			common.WithParams(cke.ServiceParams{
 				ExtraArguments: []string{"-c", "/etc/unbound/unbound.conf"},

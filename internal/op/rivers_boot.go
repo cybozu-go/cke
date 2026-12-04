@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
 
@@ -38,10 +39,10 @@ func (o *riversBootOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.ToolsImage)
+		return common.ImagePullCommand(o.nodes, images.Tools)
 	case 1:
 		o.step++
-		return common.RunContainerCommand(o.nodes, o.name, cke.ToolsImage,
+		return common.RunContainerCommand(o.nodes, o.name, images.Tools,
 			common.WithParams(RiversParams(o.upstreams, o.upstreamPort, o.listenPort)),
 			common.WithExtra(o.params))
 	default:

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op/k8s"
 )
 
@@ -21,10 +22,10 @@ func decideOps(c *cke.Cluster, currentAP string, st *status) (newAP string, ops 
 	apURL := cke.APIServerURL(newAP)
 
 	if !st.proxyRunning {
-		ops = append(ops, k8s.KubeProxyBootOp(ckeNodes, c.Name, apURL, c.Options.Proxy))
+		ops = append(ops, k8s.KubeProxyBootOp(ckeNodes, images.LocalProxyKubernetes, c.Name, apURL, c.Options.Proxy))
 	} else {
-		if newAP != currentAP || !cke.KubernetesImage.MatchesRunning(st.proxyImage) {
-			ops = append(ops, k8s.KubeProxyRestartOp(ckeNodes, c.Name, apURL, c.Options.Proxy))
+		if newAP != currentAP || !images.LocalProxyKubernetes.MatchesRef(st.proxyImage) {
+			ops = append(ops, k8s.KubeProxyRestartOp(ckeNodes, images.LocalProxyKubernetes, c.Name, apURL, c.Options.Proxy))
 		}
 	}
 
@@ -33,7 +34,7 @@ func decideOps(c *cke.Cluster, currentAP string, st *status) (newAP string, ops 
 		return
 	}
 
-	if !bytes.Equal(st.unboundConf, st.desiredUnboundConf) || !cke.UnboundImage.MatchesRunning(st.unboundImage) {
+	if !bytes.Equal(st.unboundConf, st.desiredUnboundConf) || !images.LocalProxyUnbound.MatchesRef(st.unboundImage) {
 		ops = append(ops, &unboundRestartOp{conf: st.desiredUnboundConf})
 	}
 

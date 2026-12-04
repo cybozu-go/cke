@@ -2,6 +2,7 @@ package etcd
 
 import (
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -33,7 +34,7 @@ func (o *etcdRestartOp) NextCommand() cke.Commander {
 		return waitEtcdSyncCommand{etcdEndpoints(o.cpNodes), true}
 	case 1:
 		o.step++
-		return common.ImagePullCommand([]*cke.Node{o.target}, cke.EtcdImage)
+		return common.ImagePullCommand([]*cke.Node{o.target}, images.Etcd)
 	case 2:
 		o.step++
 		return common.StopContainerCommand(o.target, op.EtcdContainerName)
@@ -47,7 +48,7 @@ func (o *etcdRestartOp) NextCommand() cke.Commander {
 		for _, n := range o.cpNodes {
 			initialCluster = append(initialCluster, n.Address+"=https://"+n.Address+":2380")
 		}
-		return common.RunContainerCommand([]*cke.Node{o.target}, op.EtcdContainerName, cke.EtcdImage,
+		return common.RunContainerCommand([]*cke.Node{o.target}, op.EtcdContainerName, images.Etcd,
 			common.WithOpts(opts),
 			common.WithParams(BuiltInParams(o.target, initialCluster, "new")),
 			common.WithExtra(o.params.ServiceParams))

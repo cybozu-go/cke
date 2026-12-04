@@ -1,0 +1,57 @@
+{
+  "cke": {
+    "etcd": {
+      "repository": "ghcr.io/cybozu/etcd",
+      "tag": "3.6.11.2",
+      "digest": "sha256:7021f2fc220abce7545c37da212885db2673745f2f93c8085557b43cd14afdb3"
+    },
+    "kubernetes": {
+      "repository": "ghcr.io/cybozu/kubernetes",
+      "tag_prefix": "1.35",
+      "tag": "1.35.9.3",
+      "digest": "sha256:3aa86298682128309b46a7903782c17828df7eb022f4f7f9a9f2b8cb83e84056"
+    },
+    "tools": {
+      "repository": "ghcr.io/cybozu-go/cke-tools",
+      "tag": "1.35.1",
+      "digest": "sha256:3ea3b02438cc07c4edb159335228461a56849045bb3491c6d494f4e19b8a6866"
+    }
+  },
+  "localproxy": {
+    "kubernetes": {
+      "repository": "ghcr.io/cybozu/kubernetes",
+      "tag_prefix": "1.35",
+      "tag": "1.35.9.3",
+      "digest": "sha256:3aa86298682128309b46a7903782c17828df7eb022f4f7f9a9f2b8cb83e84056"
+    },
+    "unbound": {
+      "repository": "ghcr.io/cybozu/unbound",
+      "tag": "1.25.1.1",
+      "digest": "sha256:b84ce87568ed11859891747650a46d8431bac6d1ddda38b542e4d16cd36e0b86"
+    }
+  },
+  "resources": {
+    "coredns": {
+      "repository": "ghcr.io/cybozu/coredns",
+      "tag": "1.14.2.2",
+      "digest": "sha256:0756462faef5e4680a35c4daa281344fa48ab35cbe1efe7b0dd71af4b1554825"
+    },
+    "unbound": {
+      "repository": "ghcr.io/cybozu/unbound",
+      "tag": "1.25.1.1",
+      "digest": "sha256:b84ce87568ed11859891747650a46d8431bac6d1ddda38b542e4d16cd36e0b86"
+    },
+    "unbound_exporter": {
+      "repository": "ghcr.io/cybozu/unbound_exporter",
+      "tag": "0.5.0.4",
+      "digest": "sha256:a7d46220f43bf2ae0c81bbcb0b68801de2d60e87df298db4691ea0dd39b25593"
+    }
+  },
+  "sandbox": {
+    "pause": {
+      "repository": "ghcr.io/cybozu/pause",
+      "tag": "3.10.1.6",
+      "digest": "sha256:340baca5b208fcda4d979c172fb3ed00e33e1a9fa7f82daecb2891177fde5ef0"
+    }
+  }
+}

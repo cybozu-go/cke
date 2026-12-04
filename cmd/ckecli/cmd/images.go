@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 // imagesCmd represents the images command
@@ -17,8 +17,8 @@ var imagesCmd = &cobra.Command{
 	// Override rootCmd.PersistentPreRunE.
 	PersistentPreRun: func(cmd *cobra.Command, args []string) {},
 	Run: func(cmd *cobra.Command, args []string) {
-		for _, img := range cke.AllImages() {
-			fmt.Println(img.FullRef())
+		for _, ref := range images.AllRefs() {
+			fmt.Println(ref)
 		}
 	},
 }

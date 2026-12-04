@@ -16,6 +16,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 )
 
 const (
@@ -37,20 +38,20 @@ func subMain() error {
 		return err
 	}
 
-	images := make(map[string]string)
-	for _, img := range cke.AllImages() {
+	imageRefs := make(map[string]string)
+	for _, img := range images.Resources() {
 		ref := img.FullRef()
 		id, _, _ := strings.Cut(path.Base(ref), ":")
-		if prev, ok := images[id]; ok {
+		if prev, ok := imageRefs[id]; ok {
 			return fmt.Errorf("image name %q is ambiguous: %s and %s", id, prev, ref)
 		}
-		images[id] = ref
+		imageRefs[id] = ref
 	}
 
 	var allResources []cke.ResourceDefinition
 	keys := make(map[string]string)
 	for _, fname := range files {
-		res, err := loadResources(fname, images)
+		res, err := loadResources(fname, imageRefs)
 		if err != nil {
 			return err
 		}
@@ -67,14 +68,14 @@ func subMain() error {
 	return renderResources(allResources)
 }
 
-func loadResources(fname string, images map[string]string) ([]cke.ResourceDefinition, error) {
+func loadResources(fname string, imageRefs map[string]string) ([]cke.ResourceDefinition, error) {
 	tmpl, err := template.New(filepath.Base(fname)).Option("missingkey=error").ParseFiles(fname)
 	if err != nil {
 		return nil, err
 	}
 
 	buf := &bytes.Buffer{}
-	err = tmpl.Execute(buf, images)
+	err = tmpl.Execute(buf, imageRefs)
 	if err != nil {
 		return nil, err
 	}
