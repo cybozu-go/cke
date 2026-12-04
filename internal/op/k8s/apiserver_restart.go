@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -56,7 +57,7 @@ func (o *apiServerRestartOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.KubernetesImage)
+		return common.ImagePullCommand(o.nodes, images.Kubernetes)
 	case 1:
 		o.step++
 		return common.MakeDirsCommandWithMode(o.nodes, []string{encryptionConfigDir}, "700")
@@ -79,7 +80,7 @@ func (o *apiServerRestartOp) NextCommand() cke.Commander {
 			paramsMap[n.Address] = APIServerParams(n.Address, o.serviceSubnet, o.params.AuditLogEnabled, o.params.AuditLogPolicy, o.params.AuditLogPath, o.params.AuditWebhookConfig, o.clusterDomain)
 		}
 		return common.RunContainerCommand(o.nodes,
-			op.KubeAPIServerContainerName, cke.KubernetesImage,
+			op.KubeAPIServerContainerName, images.Kubernetes,
 			common.WithOpts(opts),
 			common.WithParamsMap(paramsMap),
 			common.WithExtra(o.params.ServiceParams))

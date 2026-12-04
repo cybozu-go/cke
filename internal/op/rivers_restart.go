@@ -2,6 +2,7 @@ package op
 
 import (
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
 
@@ -36,12 +37,12 @@ func (o *riversRestartOp) Name() string {
 func (o *riversRestartOp) NextCommand() cke.Commander {
 	if !o.pulled {
 		o.pulled = true
-		return common.ImagePullCommand(o.nodes, cke.ToolsImage)
+		return common.ImagePullCommand(o.nodes, images.Tools)
 	}
 
 	if !o.finished {
 		o.finished = true
-		return common.RunContainerCommand(o.nodes, o.name, cke.ToolsImage,
+		return common.RunContainerCommand(o.nodes, o.name, images.Tools,
 			common.WithParams(RiversParams(o.upstreams, o.upstreamPort, o.listenPort)),
 			common.WithExtra(o.params),
 			common.WithRestart())

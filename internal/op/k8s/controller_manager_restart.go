@@ -2,6 +2,7 @@ package k8s
 
 import (
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -34,12 +35,12 @@ func (o *controllerManagerRestartOp) Name() string {
 func (o *controllerManagerRestartOp) NextCommand() cke.Commander {
 	if !o.pulled {
 		o.pulled = true
-		return common.ImagePullCommand(o.nodes, cke.KubernetesImage)
+		return common.ImagePullCommand(o.nodes, images.Kubernetes)
 	}
 
 	if !o.finished {
 		o.finished = true
-		return common.RunContainerCommand(o.nodes, op.KubeControllerManagerContainerName, cke.KubernetesImage,
+		return common.RunContainerCommand(o.nodes, op.KubeControllerManagerContainerName, images.Kubernetes,
 			common.WithParams(ControllerManagerParams(o.cluster, o.serviceSubnet)),
 			common.WithExtra(o.params),
 			common.WithRestart())

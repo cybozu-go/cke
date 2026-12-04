@@ -19,6 +19,8 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 - Use the automatic tidy of Vault to tidy up expired certificates in [#963](https://github.com/cybozu-go/cke/pull/963)
     - Run `ckecli vault init` again on existing clusters to configure the automatic tidy
     - Remove `--certs-gc-interval` of `cke`
+- Manage the container image versions with `internal/images/images.json` in [#966](https://github.com/cybozu-go/cke/pull/966)
+- Sort the output of `ckecli images` by the image reference in [#966](https://github.com/cybozu-go/cke/pull/966)
 
 ## [1.36.0]
 

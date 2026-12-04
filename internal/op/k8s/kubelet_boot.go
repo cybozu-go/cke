@@ -13,6 +13,7 @@ import (
 	kubeletv1beta1 "k8s.io/kubelet/config/v1beta1"
 
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
@@ -57,7 +58,7 @@ func (o *kubeletBootOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.KubernetesImage)
+		return common.ImagePullCommand(o.nodes, images.Kubernetes)
 	case 1:
 		o.step++
 		if len(o.params.CNIConfFile.Name) != 0 {
@@ -102,7 +103,7 @@ func (o *kubeletBootOp) NextCommand() cke.Commander {
 			params := KubeletServiceParams(n, o.params)
 			paramsMap[n.Address] = params
 		}
-		return common.RunContainerCommand(o.nodes, op.KubeletContainerName, cke.KubernetesImage,
+		return common.RunContainerCommand(o.nodes, op.KubeletContainerName, images.Kubernetes,
 			common.WithOpts(opts),
 			common.WithParamsMap(paramsMap),
 			common.WithExtra(o.params.ServiceParams))
@@ -141,7 +142,7 @@ func (c emptyDirCommand) Run(ctx context.Context, inf cke.Infrastructure, _ stri
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
 		env.Go(func(ctx context.Context) error {
-			return ce.Run(cke.ToolsImage, []cke.Mount{bind}, arg)
+			return ce.Run(images.Tools, []cke.Mount{bind}, arg)
 		})
 	}
 	env.Stop()
@@ -246,7 +247,7 @@ func (c installCNICommand) Run(ctx context.Context, inf cke.Infrastructure, _ st
 		n := n
 		ce := inf.Engine(n.Address)
 		env.Go(func(ctx context.Context) error {
-			return ce.Run(cke.ToolsImage, binds, "install-cni")
+			return ce.Run(images.Tools, binds, "install-cni")
 		})
 	}
 	env.Stop()

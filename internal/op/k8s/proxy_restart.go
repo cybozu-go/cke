@@ -2,12 +2,14 @@ package k8s
 
 import (
 	"github.com/cybozu-go/cke"
+	"github.com/cybozu-go/cke/internal/images"
 	"github.com/cybozu-go/cke/internal/op"
 	"github.com/cybozu-go/cke/internal/op/common"
 )
 
 type kubeProxyRestartOp struct {
 	nodes []*cke.Node
+	image images.Image
 
 	cluster string
 	ap      string
@@ -18,9 +20,10 @@ type kubeProxyRestartOp struct {
 }
 
 // KubeProxyRestartOp returns an Operator to restart kube-proxy.
-func KubeProxyRestartOp(nodes []*cke.Node, cluster, ap string, params cke.ProxyParams) cke.Operator {
+func KubeProxyRestartOp(nodes []*cke.Node, img images.Image, cluster, ap string, params cke.ProxyParams) cke.Operator {
 	return &kubeProxyRestartOp{
 		nodes:   nodes,
+		image:   img,
 		cluster: cluster,
 		ap:      ap,
 		params:  params,
@@ -36,7 +39,7 @@ func (o *kubeProxyRestartOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return common.ImagePullCommand(o.nodes, cke.KubernetesImage)
+		return common.ImagePullCommand(o.nodes, o.image)
 	case 1:
 		o.step++
 		return prepareProxyFilesCommand{cluster: o.cluster, ap: o.ap, files: o.files, params: o.params}
@@ -54,7 +57,7 @@ func (o *kubeProxyRestartOp) NextCommand() cke.Commander {
 			params := ProxyParams()
 			paramsMap[n.Address] = params
 		}
-		return common.RunContainerCommand(o.nodes, op.KubeProxyContainerName, cke.KubernetesImage,
+		return common.RunContainerCommand(o.nodes, op.KubeProxyContainerName, o.image,
 			common.WithOpts(opts),
 			common.WithParamsMap(paramsMap),
 			common.WithExtra(o.params.ServiceParams),
