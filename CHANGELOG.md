@@ -6,6 +6,10 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+## [1.35.9]
+
+### Changed
+
 - Manage the container image versions with `internal/images/images.json` in [#968](https://github.com/cybozu-go/cke/pull/968)
 - Sort the output of `ckecli images` by the image reference in [#968](https://github.com/cybozu-go/cke/pull/968)
 
@@ -137,7 +141,8 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 - See [release-1.13/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.13/CHANGELOG.md) for changes in CKE 1.13.
 - See [release-1.12/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.12/CHANGELOG.md) for changes in CKE 1.12.
 
-[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.35.8...HEAD
+[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.35.9...release-1.35
+[1.35.9]: https://github.com/cybozu-go/cke/compare/v1.35.8...v1.35.9
 [1.35.8]: https://github.com/cybozu-go/cke/compare/v1.35.7...v1.35.8
 [1.35.7]: https://github.com/cybozu-go/cke/compare/v1.35.6...v1.35.7
 [1.35.6]: https://github.com/cybozu-go/cke/compare/v1.35.5...v1.35.6
