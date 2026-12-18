@@ -3,7 +3,7 @@ package common
 import (
 	"context"
 
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 )
@@ -19,15 +19,14 @@ func VolumeCreateCommand(nodes []*cke.Node, name string) cke.Commander {
 }
 
 func (c volumeCreateCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			return ce.VolumeCreate(c.volname)
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c volumeCreateCommand) Command() cke.Command {
@@ -48,10 +47,10 @@ func VolumeRemoveCommand(nodes []*cke.Node, name string) cke.Commander {
 }
 
 func (c volumeRemoveCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			exists, err := ce.VolumeExists(c.volname)
 			if err != nil {
 				return err
@@ -62,8 +61,7 @@ func (c volumeRemoveCommand) Run(ctx context.Context, inf cke.Infrastructure, _ 
 			return nil
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c volumeRemoveCommand) Command() cke.Command {

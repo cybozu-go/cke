@@ -3,7 +3,7 @@ package op
 import (
 	"context"
 
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 )
@@ -50,10 +50,10 @@ func UpgradeToVersion2Command(nodes []*cke.Node) cke.Commander {
 }
 
 func (u upgradeToVersion2Command) Run(ctx context.Context, inf cke.Infrastructure, leaderKey string) error {
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range u.nodes {
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			exists, err := ce.VolumeExists(EtcdAddedMemberVolumeName)
 			if err != nil {
 				return err
@@ -64,8 +64,7 @@ func (u upgradeToVersion2Command) Run(ctx context.Context, inf cke.Infrastructur
 			return nil
 		})
 	}
-	env.Stop()
-	if err := env.Wait(); err != nil {
+	if err := g.Wait(); err != nil {
 		return err
 	}
 
