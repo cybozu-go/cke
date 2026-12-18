@@ -14,9 +14,10 @@ services:
       - etcd
       - vault
     restart: always
+    environment:
+      CYBOZU_LOG_LEVEL: debug
     entrypoint:
       - /usr/local/bin/cke
-      - --loglevel=debug
   setup:
     container_name: setup
     image: ghcr.io/cybozu/ubuntu-debug:26.04

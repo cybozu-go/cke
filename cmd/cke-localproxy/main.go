@@ -9,7 +9,6 @@ import (
 
 	"github.com/cybozu-go/etcdutil"
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 	"github.com/spf13/pflag"
 	"sigs.k8s.io/yaml"
 
@@ -38,7 +37,6 @@ func loadConfig(p string) (*etcdutil.Config, error) {
 
 func main() {
 	pflag.Parse()
-	well.LogConfig{}.Apply()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

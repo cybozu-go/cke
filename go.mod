@@ -8,7 +8,6 @@ require (
 	github.com/cybozu-go/etcdutil v1.16.16
 	github.com/cybozu-go/log v1.7.0
 	github.com/cybozu-go/netutil v1.4.13
-	github.com/cybozu-go/well v1.11.2
 	github.com/google/go-cmp v0.7.0
 	github.com/hashicorp/vault/api v1.23.0
 	github.com/onsi/ginkgo/v2 v2.34.0

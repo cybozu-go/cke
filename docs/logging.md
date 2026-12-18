@@ -4,7 +4,7 @@ Logging
 CKE logs
 --------
 
-`cke` is built on [github.com/cybozu-go/well][well] framework that provides [standard logging options](https://github.com/cybozu-go/well#command-line-options).
+`cke` and `cke-localproxy` write their logs to stderr. The default log level is `info`. To change it, set the `CYBOZU_LOG_LEVEL` environment variable of [cybozu-go/log](https://github.com/cybozu-go/log) to one of `critical`, `error`, `warning`, `info` or `debug`.
 
 In addition, CKE records recent important operations in etcd.  Use [`ckecli history`](ckecli.md) to view them.
 
@@ -40,4 +40,3 @@ Container names are defined in [internal/op/constants.go](../internal/op/constan
 
 Ref: https://docs.docker.com/config/containers/logging/journald/#retrieve-log-messages-with-journalctl
 
-[well]: https://github.com/cybozu-go/well
