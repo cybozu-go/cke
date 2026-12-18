@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 	clientv3 "go.etcd.io/etcd/client/v3"
 	"go.etcd.io/etcd/client/v3/concurrency"
+	"golang.org/x/sync/errgroup"
 	"k8s.io/apimachinery/pkg/util/rand"
 
 	"github.com/cybozu-go/cke"
@@ -125,16 +125,16 @@ func (c Controller) runLoop(ctx context.Context, leaderKey string) error {
 	watchChan := make(chan struct{})
 	var addonChan chan struct{}
 
-	env := well.NewEnvironment(ctx)
+	g, ctx := errgroup.WithContext(ctx)
 	if c.addon != nil {
 		addonChan = make(chan struct{}, 1)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			return c.addon.StartWatch(ctx, addonChan)
 		})
 	}
 
 	// Watch my leadership.
-	env.Go(func(ctx context.Context) error {
+	g.Go(func() error {
 		ch := c.session.Client().Watch(ctx, leaderKey, clientv3.WithFilterPut())
 		for {
 			select {
@@ -158,11 +158,11 @@ func (c Controller) runLoop(ctx context.Context, leaderKey string) error {
 		}
 	})
 
-	env.Go(func(ctx context.Context) error {
+	g.Go(func() error {
 		return startWatcher(ctx, c.session.Client(), watchChan)
 	})
 
-	env.Go(func(ctx context.Context) error {
+	g.Go(func() error {
 		select {
 		case <-watchChan:
 		case <-ctx.Done():
@@ -183,8 +183,7 @@ func (c Controller) runLoop(ctx context.Context, leaderKey string) error {
 		}
 	})
 
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c Controller) checkLastOp(ctx context.Context, leaderKey string) error {

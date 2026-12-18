@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/cybozu-go/etcdutil"
@@ -37,6 +40,9 @@ func main() {
 	pflag.Parse()
 	well.LogConfig{}.Apply()
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	cfg, err := loadConfig(*flgConfigPath)
 	if err != nil {
 		log.ErrorExit(err)
@@ -50,10 +56,9 @@ func main() {
 
 	// Controller
 	controller := localproxy.LocalProxy{Interval: *flgInterval, Storage: cke.Storage{Client: etcd}}
-	well.Go(controller.Run)
-
-	err = well.Wait()
-	if err != nil && !well.IsSignaled(err) {
+	err = controller.Run(ctx)
+	// Errors after SIGINT or SIGTERM are caused by the cancellation, so exit normally.
+	if err != nil && ctx.Err() == nil {
 		log.ErrorExit(err)
 	}
 }
