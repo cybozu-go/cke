@@ -117,8 +117,9 @@ func main() {
 		return runHTTPServer(gctx, *flgHTTP, etcd)
 	})
 	err = g.Wait()
-	// Errors after SIGINT or SIGTERM are caused by the cancellation, so exit normally.
-	if err != nil && ctx.Err() == nil {
+	// Exit normally if SIGINT or SIGTERM, not an error, stopped the group first.
+	// Errors after the signal are caused by the cancellation.
+	if err != nil && context.Cause(gctx) != context.Cause(ctx) {
 		log.ErrorExit(err)
 	}
 }
