@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"strings"
 	"time"
 
-	"github.com/cybozu-go/well"
 	vault "github.com/hashicorp/vault/api"
 	clientv3 "go.etcd.io/etcd/client/v3"
 	"k8s.io/client-go/kubernetes"
@@ -97,11 +97,11 @@ func (i *localInfra) K8sClient(ctx context.Context, n *cke.Node) (kubernetes.Int
 	return kubernetes.NewForConfig(cfg)
 }
 
-func (i *localInfra) HTTPClient() *well.HTTPClient {
+func (i *localInfra) HTTPClient() *http.Client {
 	panic("not implemented") // TODO: Implement
 }
 
-func (i *localInfra) HTTPSClient(ctx context.Context) (*well.HTTPClient, error) {
+func (i *localInfra) HTTPSClient(ctx context.Context) (*http.Client, error) {
 	panic("not implemented") // TODO: Implement
 }
 
