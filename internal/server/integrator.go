@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 )
@@ -31,12 +31,12 @@ type Integrator interface {
 // This is for debugging.
 func RunIntegrator(ctx context.Context, it Integrator) error {
 	ch := make(chan struct{}, 1)
-	env := well.NewEnvironment(ctx)
+	g, ctx := errgroup.WithContext(ctx)
 
-	env.Go(func(ctx context.Context) error {
+	g.Go(func() error {
 		return it.StartWatch(ctx, ch)
 	})
-	env.Go(func(ctx context.Context) error {
+	g.Go(func() error {
 		for {
 			select {
 			case <-ctx.Done():
@@ -51,7 +51,6 @@ func RunIntegrator(ctx context.Context, it Integrator) error {
 			}
 		}
 	})
-	env.Stop()
 
-	return env.Wait()
+	return g.Wait()
 }

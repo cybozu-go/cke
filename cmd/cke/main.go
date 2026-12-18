@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/cybozu-go/etcdutil"
@@ -11,6 +13,7 @@ import (
 	"github.com/cybozu-go/well"
 	"github.com/spf13/pflag"
 	"go.etcd.io/etcd/client/v3/concurrency"
+	"golang.org/x/sync/errgroup"
 	"sigs.k8s.io/yaml"
 
 	"github.com/cybozu-go/cke"
@@ -41,21 +44,12 @@ func loadConfig(p string) (*etcdutil.Config, error) {
 	return cfg, nil
 }
 
-func debugSabakan(addon server.Integrator) {
-	well.Go(func(ctx context.Context) error {
-		ctx = context.WithValue(ctx, sabakan.WaitSecs, float64(5))
-		return server.RunIntegrator(ctx, addon)
-	})
-	well.Stop()
-	err := well.Wait()
-	if err != nil && !well.IsSignaled(err) {
-		log.ErrorExit(err)
-	}
-}
-
 func main() {
 	pflag.Parse()
 	well.LogConfig{}.Apply()
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	interval, err := time.ParseDuration(*flgInterval)
 	if err != nil {
@@ -80,7 +74,10 @@ func main() {
 
 	addon := sabakan.NewIntegrator(etcd)
 	if *flgDebugSabakan {
-		debugSabakan(addon)
+		err := server.RunIntegrator(context.WithValue(ctx, sabakan.WaitSecs, float64(5)), addon)
+		if err != nil && ctx.Err() == nil {
+			log.ErrorExit(err)
+		}
 		return
 	}
 
@@ -108,14 +105,18 @@ func main() {
 		Interval:             interval,
 		MaxConcurrentUpdates: maxConcurrentUpdates,
 	})
-	well.Go(controller.Run)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return controller.Run(gctx)
+	})
 
 	// API server
-	well.Go(func(ctx context.Context) error {
-		return runHTTPServer(ctx, *flgHTTP, etcd)
+	g.Go(func() error {
+		return runHTTPServer(gctx, *flgHTTP, etcd)
 	})
-	err = well.Wait()
-	if err != nil && !well.IsSignaled(err) {
+	err = g.Wait()
+	// Errors after SIGINT or SIGTERM are caused by the cancellation, so exit normally.
+	if err != nil && ctx.Err() == nil {
 		log.ErrorExit(err)
 	}
 }
