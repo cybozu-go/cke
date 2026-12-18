@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 	"github.com/cybozu-go/cke/internal/images"
@@ -67,11 +67,11 @@ func WithExtra(params cke.ServiceParams) RunOption {
 }
 
 func (c runContainerCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		n := n
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			params, ok := c.paramsMap[n.Address]
 			if !ok {
 				params = c.params
@@ -99,8 +99,7 @@ func (c runContainerCommand) Run(ctx context.Context, inf cke.Infrastructure, _ 
 			return ce.RunSystem(c.name, c.img, opts, params, c.extra)
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c runContainerCommand) Command() cke.Command {
@@ -126,11 +125,11 @@ func StopContainerCommand(node *cke.Node, name string) cke.Commander {
 }
 
 func (c stopContainerCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		n := n
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			begin := time.Now()
 			exists, err := ce.Exists(c.name)
 			if err != nil {
@@ -158,8 +157,7 @@ func (c stopContainerCommand) Run(ctx context.Context, inf cke.Infrastructure, _
 			return err
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c stopContainerCommand) Command() cke.Command {
@@ -181,10 +179,10 @@ func KillContainersCommand(nodes []*cke.Node, name string) cke.Commander {
 
 func (c killContainersCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
 	begin := time.Now()
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			exists, err := ce.Exists(c.name)
 			if err != nil {
 				return err
@@ -205,8 +203,7 @@ func (c killContainersCommand) Run(ctx context.Context, inf cke.Infrastructure, 
 			return ce.Remove(c.name)
 		})
 	}
-	env.Stop()
-	err := env.Wait()
+	err := g.Wait()
 	log.Info("kill container", map[string]any{
 		"container": c.name,
 		"elapsed":   time.Since(begin).Seconds(),

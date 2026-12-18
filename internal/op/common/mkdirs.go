@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 	"github.com/cybozu-go/cke/internal/images"
@@ -50,15 +50,14 @@ func (c makeDirsCommand) Run(ctx context.Context, inf cke.Infrastructure, _ stri
 
 	args := append([]string{"--mode=" + c.mode}, dests...)
 
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			return ce.Run(images.Tools, binds, "make_directories", args...)
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c makeDirsCommand) Command() cke.Command {
