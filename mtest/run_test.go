@@ -21,6 +21,7 @@ import (
 	. "github.com/onsi/gomega"
 	clientv3 "go.etcd.io/etcd/client/v3"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/sync/errgroup"
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/yaml"
 
@@ -153,25 +154,22 @@ RETRY:
 }
 
 func loadImage(path string) error {
-	env := well.NewEnvironment(context.Background())
+	var g errgroup.Group
 	for _, host := range []string{host1, host2} {
-		host := host
 		f, err := os.Open(path)
 		Expect(err).NotTo(HaveOccurred())
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			_, _, err := execAtWithStream(host, f, "docker", "load")
 			return err
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func installTools(image string) error {
-	env := well.NewEnvironment(context.Background())
+	var g errgroup.Group
 	for _, host := range []string{host1, host2} {
-		host := host
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			sess, err := sshClients[host].client.NewSession()
 			if err != nil {
 				return err
@@ -182,16 +180,14 @@ func installTools(image string) error {
 				"--mount type=bind,src=/opt/bin,target=/host/ " + image)
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func stopCKE() error {
-	env := well.NewEnvironment(context.Background())
+	var g errgroup.Group
 	for _, host := range []string{host1, host2} {
-		host2 := host
-		env.Go(func(ctx context.Context) error {
-			sess, err := sshClients[host2].client.NewSession()
+		g.Go(func() error {
+			sess, err := sshClients[host].client.NewSession()
 			if err != nil {
 				return err
 			}
@@ -202,16 +198,14 @@ func stopCKE() error {
 			return nil // Ignore error if cke was not running
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func runCKE(image string) error {
-	env := well.NewEnvironment(context.Background())
+	var g errgroup.Group
 	for _, host := range []string{host1, host2} {
-		host2 := host
-		env.Go(func(ctx context.Context) error {
-			sess, err := sshClients[host2].client.NewSession()
+		g.Go(func() error {
+			sess, err := sshClients[host].client.NewSession()
 			if err != nil {
 				return err
 			}
@@ -224,8 +218,7 @@ func runCKE(image string) error {
 				image + " --config /etc/cke/cke.yml --interval 3s --session-ttl 5s --loglevel debug")
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func execAt(host string, args ...string) (stdout, stderr []byte, e error) {
