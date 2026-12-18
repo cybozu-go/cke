@@ -4,7 +4,7 @@ Logging
 CKE logs
 --------
 
-`cke` writes its logs to stderr. Use `--loglevel` to change the log level. See [cke command reference](cke.md).
+`cke` and `cke-localproxy` write their logs to stderr. The default log level is `info`. To change it, set the `CYBOZU_LOG_LEVEL` environment variable of [cybozu-go/log](https://github.com/cybozu-go/log) to one of `critical`, `error`, `warning`, `info` or `debug`.
 
 In addition, CKE records recent important operations in etcd.  Use [`ckecli history`](ckecli.md) to view them.
 

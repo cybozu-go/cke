@@ -19,7 +19,6 @@ import (
 var (
 	flgConfigPath = pflag.String("config", "/etc/cke/config.yml", "configuration file path")
 	flgInterval   = pflag.Duration("interval", 1*time.Minute, "check interval")
-	flgLogLevel   = pflag.String("loglevel", "info", "Log level [critical,error,warning,info,debug]")
 )
 
 func loadConfig(p string) (*etcdutil.Config, error) {
@@ -38,9 +37,6 @@ func loadConfig(p string) (*etcdutil.Config, error) {
 
 func main() {
 	pflag.Parse()
-	if err := log.DefaultLogger().SetThresholdByName(*flgLogLevel); err != nil {
-		log.ErrorExit(err)
-	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
