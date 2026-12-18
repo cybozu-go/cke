@@ -85,8 +85,7 @@ func (ig integrator) runGenerator(ctx context.Context, leaderKey string, cluster
 
 	machines, err := QueryAvailable(ctx, st)
 	if err != nil {
-		// the error is either harmless (cke.ErrNotFound) or already
-		// logged by well.HTTPClient.
+		// cke.ErrNotFound is harmless.
 		if err != cke.ErrNotFound {
 			log.Warn("sabakan: query failed", map[string]any{
 				log.FnError: err,

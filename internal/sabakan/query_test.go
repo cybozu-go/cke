@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cybozu-go/well"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/cybozu-go/cke/internal/sabakan/mock"
@@ -92,7 +91,7 @@ func parseVars(s string) *QueryVariables {
 
 func TestQuery(t *testing.T) {
 	s := mock.Server()
-	hc := &well.HTTPClient{Client: s.Client()}
+	hc := s.Client()
 	ctx := context.Background()
 
 	testCases := []struct {

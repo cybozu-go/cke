@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/cybozu-go/etcdutil"
-	"github.com/cybozu-go/well"
 	vault "github.com/hashicorp/vault/api"
 	clientv3 "go.etcd.io/etcd/client/v3"
 	"k8s.io/client-go/kubernetes"
@@ -16,9 +15,7 @@ import (
 	"github.com/cybozu-go/cke"
 )
 
-var httpClient = &well.HTTPClient{
-	Client: &http.Client{},
-}
+var httpClient = &http.Client{}
 
 // cliInfrastructure implements cke.Infrastructure for CLI usage.
 type cliInfrastructure struct {
@@ -127,11 +124,11 @@ func (i *cliInfrastructure) K8sClient(ctx context.Context, n *cke.Node) (kuberne
 	return kubernetes.NewForConfig(cfg)
 }
 
-func (i *cliInfrastructure) HTTPClient() *well.HTTPClient {
+func (i *cliInfrastructure) HTTPClient() *http.Client {
 	return httpClient
 }
 
-func (i *cliInfrastructure) HTTPSClient(ctx context.Context) (*well.HTTPClient, error) {
+func (i *cliInfrastructure) HTTPSClient(ctx context.Context) (*http.Client, error) {
 	panic("not implemented")
 }
 
