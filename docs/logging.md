@@ -4,7 +4,7 @@ Logging
 CKE logs
 --------
 
-`cke` is built on [github.com/cybozu-go/well][well] framework that provides [standard logging options](https://github.com/cybozu-go/well#command-line-options).
+`cke` writes its logs to stderr. Use `--loglevel` to change the log level. See [cke command reference](cke.md).
 
 In addition, CKE records recent important operations in etcd.  Use [`ckecli history`](ckecli.md) to view them.
 
@@ -40,4 +40,3 @@ Container names are defined in [internal/op/constants.go](../internal/op/constan
 
 Ref: https://docs.docker.com/config/containers/logging/journald/#retrieve-log-messages-with-journalctl
 
-[well]: https://github.com/cybozu-go/well

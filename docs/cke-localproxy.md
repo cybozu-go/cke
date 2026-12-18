@@ -30,7 +30,5 @@ options ndots:3
 Usage of cke-localproxy:
       --config string       configuration file path (default "/etc/cke/config.yml")
       --interval duration   check interval (default 1m0s)
-      --logfile string      Log filename
-      --logformat string    Log format [plain,logfmt,json]
-      --loglevel string     Log level [critical,error,warning,info,debug]
+      --loglevel string     Log level [critical,error,warning,info,debug] (default "info")
 ```

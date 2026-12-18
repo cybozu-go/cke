@@ -10,7 +10,6 @@ import (
 
 	"github.com/cybozu-go/etcdutil"
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 	"github.com/spf13/pflag"
 	"go.etcd.io/etcd/client/v3/concurrency"
 	"golang.org/x/sync/errgroup"
@@ -28,6 +27,7 @@ var (
 	flgSessionTTL           = pflag.String("session-ttl", "60s", "leader session's TTL")
 	flgDebugSabakan         = pflag.Bool("debug-sabakan", false, "debug sabakan integration")
 	flgMaxConcurrentUpdates = pflag.Int("max-concurrent-updates", 10, "the maximum number of components that can be updated simultaneously")
+	flgLogLevel             = pflag.String("loglevel", "info", "Log level [critical,error,warning,info,debug]")
 )
 
 func loadConfig(p string) (*etcdutil.Config, error) {
@@ -46,7 +46,9 @@ func loadConfig(p string) (*etcdutil.Config, error) {
 
 func main() {
 	pflag.Parse()
-	well.LogConfig{}.Apply()
+	if err := log.DefaultLogger().SetThresholdByName(*flgLogLevel); err != nil {
+		log.ErrorExit(err)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
