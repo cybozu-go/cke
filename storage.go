@@ -642,6 +642,14 @@ func (s Storage) GetSabakanQueryVariables(ctx context.Context) ([]byte, error) {
 	return resp.Kvs[0].Value, nil
 }
 
+// DeleteSabakanQueryVariables deletes query variables for Sabakan.
+// After deletion, the default values of the query are used.
+// This does not return an error even if the variables are not set.
+func (s Storage) DeleteSabakanQueryVariables(ctx context.Context) error {
+	_, err := s.Delete(ctx, KeySabakanQueryVariables)
+	return err
+}
+
 // SetSabakanTemplate stores template cluster configuration.
 // Caller must validate the template.
 func (s Storage) SetSabakanTemplate(ctx context.Context, tmpl *Cluster) error {
@@ -730,6 +738,14 @@ func (s Storage) GetAutoRepairQueryVariables(ctx context.Context) ([]byte, error
 	}
 
 	return resp.Kvs[0].Value, nil
+}
+
+// DeleteAutoRepairQueryVariables deletes values of query variables for sabakan-triggered automatic repair.
+// After deletion, the default values are used.
+// This does not return an error even if the variables are not set.
+func (s Storage) DeleteAutoRepairQueryVariables(ctx context.Context) error {
+	_, err := s.Delete(ctx, KeyAutoRepairQueryVariables)
+	return err
 }
 
 // IsRebootQueueDisabled returns true if reboot queue is disabled.

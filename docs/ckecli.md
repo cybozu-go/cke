@@ -74,11 +74,13 @@ An empty variable is the same as an unset one.
   - [`ckecli sabakan get-template`](#ckecli-sabakan-get-template)
   - [`ckecli sabakan set-variables FILE`](#ckecli-sabakan-set-variables-file)
   - [`ckecli sabakan get-variables`](#ckecli-sabakan-get-variables)
+  - [`ckecli sabakan delete-variables`](#ckecli-sabakan-delete-variables)
 - [`ckecli auto-repair`](#ckecli-auto-repair)
   - [`ckecli auto-repair enable|disable`](#ckecli-auto-repair-enabledisable)
   - [`ckecli auto-repair is-enabled`](#ckecli-auto-repair-is-enabled)
   - [`ckecli auto-repair set-variables FILE`](#ckecli-auto-repair-set-variables-file)
   - [`ckecli auto-repair get-variables`](#ckecli-auto-repair-get-variables)
+  - [`ckecli auto-repair delete-variables`](#ckecli-auto-repair-delete-variables)
 - [`ckecli status`](#ckecli-status)
 
 ## `ckecli cluster`
@@ -449,6 +451,11 @@ Set the query variables to search available machines in sabakan.
 
 Get the query variables to search available machines in sabakan.
 
+### `ckecli sabakan delete-variables`
+
+Delete the query variables to search available machines in sabakan.
+After deletion, the [default values of the query](sabakan-integration.md#variables) are used.
+
 ## `ckecli auto-repair`
 
 ### `ckecli auto-repair enable|disable`
@@ -468,6 +475,11 @@ Set the query variables to search non-healthy machines in sabakan.
 ### `ckecli auto-repair get-variables`
 
 Get the query variables to search non-healthy machines in sabakan.
+
+### `ckecli auto-repair delete-variables`
+
+Delete the query variables to search non-healthy machines in sabakan.
+After deletion, the [default values](sabakan-triggered-repair.md#query) are used.
 
 ## `ckecli status`
 
