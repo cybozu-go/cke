@@ -955,6 +955,11 @@ func testEtcdAutoDefrag(t *testing.T) {
 
 	for _, tt := range testCases {
 		t.Run(tt.name, func(t *testing.T) {
+			// The metric is exported only by the leader.
+			wasLeader := isLeader
+			UpdateLeader(true)
+			defer UpdateLeader(wasLeader)
+
 			collector, storage := newTestCollector()
 			storage.enableAutoDefrag(tt.enabled)
 			handler := GetHandler(collector)
