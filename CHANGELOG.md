@@ -6,6 +6,12 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+## [1.36.3]
+
+### Changed
+
+- Update the kubernetes image to 1.36.8.1 in [#971](https://github.com/cybozu-go/cke/pull/971)
+
 ## [1.36.2]
 
 ### Changed
@@ -91,7 +97,8 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 - See [release-1.13/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.13/CHANGELOG.md) for changes in CKE 1.13.
 - See [release-1.12/CHANGELOG.md](https://github.com/cybozu-go/cke/blob/release-1.12/CHANGELOG.md) for changes in CKE 1.12.
 
-[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.36.2...HEAD
+[Unreleased]: https://github.com/cybozu-go/cke/compare/v1.36.3...HEAD
+[1.36.3]: https://github.com/cybozu-go/cke/compare/v1.36.2...v1.36.3
 [1.36.2]: https://github.com/cybozu-go/cke/compare/v1.36.1...v1.36.2
 [1.36.1]: https://github.com/cybozu-go/cke/compare/v1.36.0...v1.36.1
 [1.36.0]: https://github.com/cybozu-go/cke/compare/v1.35.8...v1.36.0
