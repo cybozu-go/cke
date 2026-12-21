@@ -1,12 +1,10 @@
 package cmd
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"time"
 
-	"github.com/cybozu-go/well"
 	"github.com/spf13/cobra"
 )
 
@@ -42,47 +40,43 @@ The command exits successfully when no entries remain in the repair queue.`,
 		timeout := time.Duration(timeoutSeconds) * time.Second
 		interval := time.Duration(intervalSeconds) * time.Second
 
-		well.Go(func(ctx context.Context) error {
-			entries, err := storage.GetRepairsEntries(ctx)
-			if err != nil {
-				return err
-			}
-			if len(entries) == 0 {
-				fmt.Fprintln(cmd.OutOrStdout(), "repair queue is empty")
-				return nil
-			}
-			if timeout == 0 {
-				return errors.New("repair queue is not empty")
-			}
-			fmt.Fprintf(cmd.OutOrStdout(), "repair queue entries: %d\n", len(entries))
+		ctx := cmd.Context()
+		entries, err := storage.GetRepairsEntries(ctx)
+		if err != nil {
+			return err
+		}
+		if len(entries) == 0 {
+			fmt.Fprintln(cmd.OutOrStdout(), "repair queue is empty")
+			return nil
+		}
+		if timeout == 0 {
+			return errors.New("repair queue is not empty")
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "repair queue entries: %d\n", len(entries))
 
-			timer := time.NewTimer(timeout)
-			defer timer.Stop()
-			ticker := time.NewTicker(interval)
-			defer ticker.Stop()
+		timer := time.NewTimer(timeout)
+		defer timer.Stop()
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
 
-			for {
-				select {
-				case <-ctx.Done():
-					return ctx.Err()
-				case <-timer.C:
-					return fmt.Errorf("timed out waiting for repair queue to become empty after %s", timeout)
-				case <-ticker.C:
-					entries, err := storage.GetRepairsEntries(ctx)
-					if err != nil {
-						return err
-					}
-					if len(entries) == 0 {
-						fmt.Fprintln(cmd.OutOrStdout(), "repair queue is empty")
-						return nil
-					}
-					fmt.Fprintf(cmd.OutOrStdout(), "repair queue entries: %d\n", len(entries))
+		for {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-timer.C:
+				return fmt.Errorf("timed out waiting for repair queue to become empty after %s", timeout)
+			case <-ticker.C:
+				entries, err := storage.GetRepairsEntries(ctx)
+				if err != nil {
+					return err
 				}
+				if len(entries) == 0 {
+					fmt.Fprintln(cmd.OutOrStdout(), "repair queue is empty")
+					return nil
+				}
+				fmt.Fprintf(cmd.OutOrStdout(), "repair queue entries: %d\n", len(entries))
 			}
-		})
-
-		well.Stop()
-		return well.Wait()
+		}
 	},
 }
 
