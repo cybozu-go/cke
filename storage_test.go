@@ -583,6 +583,20 @@ func testStorageSabakan(t *testing.T) {
 		t.Error("unexpected query variables:", string(vars2))
 	}
 
+	err = s.DeleteSabakanQueryVariables(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.GetSabakanQueryVariables(ctx)
+	if err != ErrNotFound {
+		t.Error(`err != ErrNotFound,`, err)
+	}
+	// deleting unset variables should not fail
+	err = s.DeleteSabakanQueryVariables(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	_, rev, err = s.GetSabakanTemplate(ctx)
 	if err != ErrNotFound {
 		t.Error(`err != ErrNotFound,`, err)
@@ -715,6 +729,20 @@ func testStorageAutoRepair(t *testing.T) {
 	}
 	if string(vars2) != vars {
 		t.Error("unexpected query variables:", string(vars2))
+	}
+
+	err = s.DeleteAutoRepairQueryVariables(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.GetAutoRepairQueryVariables(ctx)
+	if err != ErrNotFound {
+		t.Error(`err != ErrNotFound,`, err)
+	}
+	// deleting unset variables should not fail
+	err = s.DeleteAutoRepairQueryVariables(ctx)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	disabled, err := s.IsAutoRepairDisabled(ctx)
