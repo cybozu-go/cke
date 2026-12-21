@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
@@ -393,11 +393,11 @@ func (o *rebootRebootOp) Info() string {
 func (c rebootRebootCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
 	var mu sync.Mutex
 
-	env := well.NewEnvironment(ctx)
+	g, ctx := errgroup.WithContext(ctx)
 	for _, entry := range c.entries {
 		entry := entry // save loop variable for goroutine
 
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			entry.Status = cke.RebootStatusRebooting
 			entry.LastTransitionTime = time.Now().Truncate(time.Second).UTC()
 			err := inf.Storage().UpdateRebootsEntry(ctx, entry)
@@ -448,8 +448,7 @@ func (c rebootRebootCommand) Run(ctx context.Context, inf cke.Infrastructure, _ 
 			return nil
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c rebootRebootCommand) Command() cke.Command {

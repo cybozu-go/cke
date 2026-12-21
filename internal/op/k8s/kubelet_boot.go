@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/util/retry"
@@ -138,15 +138,14 @@ func (c emptyDirCommand) Run(ctx context.Context, inf cke.Infrastructure, _ stri
 		Label:       cke.LabelPrivate,
 	}
 
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			return ce.Run(images.Tools, []cke.Mount{bind}, arg)
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c emptyDirCommand) Command() cke.Command {
@@ -237,7 +236,7 @@ type installCNICommand struct {
 }
 
 func (c installCNICommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 
 	binds := []cke.Mount{
 		{Source: cniBinDir, Destination: "/host/bin", ReadOnly: false, Label: cke.LabelShared},
@@ -246,12 +245,11 @@ func (c installCNICommand) Run(ctx context.Context, inf cke.Infrastructure, _ st
 	for _, n := range c.nodes {
 		n := n
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			return ce.Run(images.Tools, binds, "install-cni")
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c installCNICommand) Command() cke.Command {

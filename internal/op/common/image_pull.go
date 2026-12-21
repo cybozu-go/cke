@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 	"github.com/cybozu-go/cke/internal/images"
@@ -27,10 +27,10 @@ func ImagePullCommand(nodes []*cke.Node, img images.Image) cke.Commander {
 }
 
 func (c imagePullCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
-	env := well.NewEnvironment(ctx)
+	g, ctx := errgroup.WithContext(ctx)
 	for _, n := range c.nodes {
 		ce := inf.Engine(n.Address)
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			var err error
 			for range pullMaxRetry {
 				err = ce.PullImage(c.img)
@@ -51,8 +51,7 @@ func (c imagePullCommand) Run(ctx context.Context, inf cke.Infrastructure, _ str
 			return err
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 func (c imagePullCommand) Command() cke.Command {

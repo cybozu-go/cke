@@ -12,9 +12,9 @@ import (
 
 	"github.com/cybozu-go/etcdutil"
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 	vault "github.com/hashicorp/vault/api"
 	clientv3 "go.etcd.io/etcd/client/v3"
+	"golang.org/x/sync/errgroup"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 )
@@ -199,10 +199,10 @@ func NewInfrastructure(ctx context.Context, c *Cluster, s Storage) (Infrastructu
 
 	mu := new(sync.Mutex)
 
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.Nodes {
 		node := n
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			mykey, ok := privkeys[node.Address]
 			if !ok {
 				mykey = privkeys[""]
@@ -226,8 +226,7 @@ func NewInfrastructure(ctx context.Context, c *Cluster, s Storage) (Infrastructu
 		})
 
 	}
-	env.Stop()
-	err = env.Wait()
+	err = g.Wait()
 	if err != nil {
 		return nil, err
 	}

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 	"github.com/cybozu-go/cke/internal/images"
@@ -48,10 +48,10 @@ func (c *FilesBuilder) AddFile(ctx context.Context, name string, f func(context.
 	var mu sync.Mutex
 	dataMap := make(map[string][]byte)
 
-	env := well.NewEnvironment(ctx)
+	g, ctx := errgroup.WithContext(ctx)
 	for _, n := range c.nodes {
 		n := n
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			data, err := f(ctx, n)
 			if err != nil {
 				return err
@@ -62,8 +62,7 @@ func (c *FilesBuilder) AddFile(ctx context.Context, name string, f func(context.
 			return nil
 		})
 	}
-	env.Stop()
-	err := env.Wait()
+	err := g.Wait()
 	if err != nil {
 		return err
 	}
@@ -85,10 +84,10 @@ func (c *FilesBuilder) AddKeyPair(ctx context.Context, name string,
 	certMap := make(map[string][]byte)
 	keyMap := make(map[string][]byte)
 
-	env := well.NewEnvironment(ctx)
+	g, ctx := errgroup.WithContext(ctx)
 	for _, n := range c.nodes {
 		n := n
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			certData, keyData, err := f(ctx, n)
 			if err != nil {
 				return err
@@ -100,8 +99,7 @@ func (c *FilesBuilder) AddKeyPair(ctx context.Context, name string,
 			return nil
 		})
 	}
-	env.Stop()
-	err := env.Wait()
+	err := g.Wait()
 	if err != nil {
 		return err
 	}
@@ -130,10 +128,10 @@ func (c *FilesBuilder) Run(ctx context.Context, inf cke.Infrastructure, _ string
 		binds = append(binds, m)
 	}
 
-	env := well.NewEnvironment(ctx)
+	var g errgroup.Group
 	for _, n := range c.nodes {
 		n := n
-		env.Go(func(ctx context.Context) error {
+		g.Go(func() error {
 			buf := new(bytes.Buffer)
 			tw := tar.NewWriter(buf)
 			for _, f := range c.files {
@@ -159,8 +157,7 @@ func (c *FilesBuilder) Run(ctx context.Context, inf cke.Infrastructure, _ string
 			return ce.RunWithInput(images.Tools, binds, "write_files", data, "/mnt")
 		})
 	}
-	env.Stop()
-	return env.Wait()
+	return g.Wait()
 }
 
 // Command implements cke.Commander

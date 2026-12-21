@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/cybozu-go/cke"
 	"github.com/cybozu-go/cke/internal/op"
@@ -17,11 +17,11 @@ func (c Controller) GetClusterStatus(ctx context.Context, cluster *cke.Cluster, 
 	var mu sync.Mutex
 	statuses := make(map[string]*cke.NodeStatus)
 
-	env := well.NewEnvironment(ctx)
+	g, gctx := errgroup.WithContext(ctx)
 	for _, n := range cluster.Nodes {
 		n := n
-		env.Go(func(ctx context.Context) error {
-			ns, err := op.GetNodeStatus(ctx, inf, n, cluster)
+		g.Go(func() error {
+			ns, err := op.GetNodeStatus(gctx, inf, n, cluster)
 			if err != nil {
 				return fmt.Errorf("%s: %v", n.Address, err)
 			}
@@ -32,8 +32,7 @@ func (c Controller) GetClusterStatus(ctx context.Context, cluster *cke.Cluster, 
 			return nil
 		})
 	}
-	env.Stop()
-	err := env.Wait()
+	err := g.Wait()
 	if err != nil {
 		return nil, err
 	}
