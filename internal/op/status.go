@@ -225,8 +225,12 @@ func GetEtcdClusterStatus(ctx context.Context, inf cke.Infrastructure, nodes []*
 	clusterStatus.IsHealthy = resp.ID != clientv3.NoLease
 
 	clusterStatus.InSyncMembers = make(map[string]bool)
+	clusterStatus.MemberStatuses = make(map[string]cke.EtcdMemberStatus)
 	for name := range clusterStatus.Members {
 		clusterStatus.InSyncMembers[name] = getEtcdMemberInSync(ctx, inf, name, resp.Revision)
+		if st, ok := getEtcdMemberStatus(ctx, inf, name); ok {
+			clusterStatus.MemberStatuses[name] = st
+		}
 	}
 
 	return clusterStatus, nil
@@ -287,6 +291,29 @@ func getEtcdMemberInSync(ctx context.Context, inf cke.Infrastructure, address st
 	}
 
 	return resp.Header.Revision >= clusterRev
+}
+
+func getEtcdMemberStatus(ctx context.Context, inf cke.Infrastructure, address string) (cke.EtcdMemberStatus, bool) {
+	endpoint := cke.EtcdClientURL(address)
+	cli, err := inf.NewEtcdClient(ctx, []string{endpoint})
+	if err != nil {
+		return cke.EtcdMemberStatus{}, false
+	}
+	defer cli.Close()
+
+	ct, cancel := context.WithTimeout(ctx, TimeoutDuration)
+	defer cancel()
+	resp, err := cli.Status(ct, endpoint)
+	if err != nil {
+		return cke.EtcdMemberStatus{}, false
+	}
+
+	return cke.EtcdMemberStatus{
+		IsLeader:    resp.Leader == resp.Header.MemberId,
+		DBSize:      resp.DbSize,
+		DBSizeInUse: resp.DbSizeInUse,
+		DBSizeQuota: resp.DbSizeQuota,
+	}, true
 }
 
 // GetKubernetesClusterStatus returns KubernetesClusterStatus

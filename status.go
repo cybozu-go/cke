@@ -14,6 +14,20 @@ type EtcdClusterStatus struct {
 	IsHealthy     bool
 	Members       map[string]*etcdserverpb.Member
 	InSyncMembers map[string]bool
+	// MemberStatuses has the statuses of the members that responded.
+	// Keys are the same as Members.
+	MemberStatuses map[string]EtcdMemberStatus
+}
+
+// EtcdMemberStatus is the status of an etcd member.
+type EtcdMemberStatus struct {
+	IsLeader bool
+	// DBSize is the size of the backend database physically allocated, in bytes.
+	DBSize int64
+	// DBSizeInUse is the size of the backend database logically in use, in bytes.
+	DBSizeInUse int64
+	// DBSizeQuota is the quota of the size of the backend database, in bytes.
+	DBSizeQuota int64
 }
 
 // ClusterDNSStatus contains cluster resolver status.

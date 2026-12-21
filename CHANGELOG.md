@@ -6,6 +6,10 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 
 ## [Unreleased]
 
+### Added
+
+- Defragment etcd members automatically
+
 ## [1.36.2]
 
 ### Changed
