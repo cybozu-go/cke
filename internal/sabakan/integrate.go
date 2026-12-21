@@ -137,14 +137,14 @@ func (ig integrator) runGenerator(ctx context.Context, leaderKey string, cluster
 	}
 
 	if err != nil {
-		metrics.UpdateSabakanIntegration(false, nil, 0, time.Now().UTC())
+		metrics.UpdateSabakanIntegration(false, nil, 0, 0, time.Now().UTC())
 		log.Warn("sabakan: failed to generate cluster", map[string]any{
 			log.FnError: err,
 		})
 		// lint:ignore nilerr  Some restriction was not satisfied. Try again.
 		return nil
 	}
-	metrics.UpdateSabakanIntegration(true, g.countWorkerByRole, len(g.nextUnused), time.Now().UTC())
+	metrics.UpdateSabakanIntegration(true, g.countWorkerByRole, len(g.nextUnused), len(g.skipNodeJoinNodes(cluster)), time.Now().UTC())
 
 	if newc == nil {
 		log.Debug("sabakan: nothing to do", nil)

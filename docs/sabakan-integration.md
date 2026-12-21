@@ -226,6 +226,14 @@ satisfy constraints.
 By adding the taint specified by `spare_node_taint_key` to a node, you can indicate that the node is a spare node.
 CKE gives priority to spare nodes when replacing a control-plane. Even if it becomes a control-plane, the taint is not removed by CKE, so it must be deleted manually if necessary.
 
+### Skipping Kubernetes node join
+
+A machine that has the sabakan label named `skip-k8s-node-join` and its value is `true` is never newly added to the cluster as a Kubernetes node.
+The label with any other value is ignored.
+
+If a machine already used as a node gets the label, CKE does not remove the node from the cluster.
+Instead, CKE outputs a warning log and reports the number of such nodes with the [`sabakan_skip_node_join_nodes`](metrics.md) metric.
+
 ### Maintenance
 
 While CKE is idle, it queries sabakan periodically to check any updates on

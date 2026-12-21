@@ -44,7 +44,7 @@ func isNodeAvailable(_ context.Context, _ storage) (bool, error) {
 }
 
 // UpdateSabakanIntegration updates Sabakan integration metrics.
-func UpdateSabakanIntegration(isSuccessful bool, workersByRole map[string]int, unusedMachines int, ts time.Time) {
+func UpdateSabakanIntegration(isSuccessful bool, workersByRole map[string]int, unusedMachines, skipNodeJoinNodes int, ts time.Time) {
 	sabakanIntegrationTimestampSeconds.Set(float64(ts.Unix()))
 	if !isSuccessful {
 		sabakanIntegrationSuccessful.Set(0)
@@ -56,6 +56,7 @@ func UpdateSabakanIntegration(isSuccessful bool, workersByRole map[string]int, u
 		sabakanWorkers.WithLabelValues(role).Set(float64(num))
 	}
 	sabakanUnusedMachines.Set(float64(unusedMachines))
+	sabakanSkipNodeJoinNodes.Set(float64(skipNodeJoinNodes))
 }
 
 func isSabakanIntegrationAvailable(ctx context.Context, st storage) (bool, error) {

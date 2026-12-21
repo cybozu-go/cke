@@ -67,7 +67,7 @@ func NewCollector(storage storage) prometheus.Collector {
 				isAvailable: isNodeAvailable,
 			},
 			"sabakan_integration": {
-				collectors:  []prometheus.Collector{sabakanIntegrationSuccessful, sabakanIntegrationTimestampSeconds, sabakanWorkers, sabakanUnusedMachines},
+				collectors:  []prometheus.Collector{sabakanIntegrationSuccessful, sabakanIntegrationTimestampSeconds, sabakanWorkers, sabakanUnusedMachines, sabakanSkipNodeJoinNodes},
 				isAvailable: isSabakanIntegrationAvailable,
 			},
 		},

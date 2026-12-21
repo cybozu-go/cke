@@ -4,7 +4,6 @@ import (
 	"errors"
 	"maps"
 	"math"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -166,6 +165,69 @@ func NewGenerator(template *cke.Cluster, cstr *cke.Constraints, machines []Machi
 	return g
 }
 
+// hasSkipNodeJoinLabel returns true if m has the skip-k8s-node-join label whose value is "true".
+func hasSkipNodeJoinLabel(m *Machine) bool {
+	for _, l := range m.Spec.Labels {
+		if l.Name == SabakanLabelSkipNodeJoin && l.Value == SabakanLabelSkipNodeJoinValue {
+			return true
+		}
+	}
+	return false
+}
+
+// candidateMachines returns machines that can be nodes of the cluster.
+// Machines with the skip-k8s-node-join label are included only if they are already
+// planned to be nodes, because such nodes must not be removed.
+func (g *Generator) candidateMachines() []*Machine {
+	// planned is built lazily because it is needed only when some machine has the label.
+	var planned map[*Machine]struct{}
+
+	ms := make([]*Machine, 0, len(g.machineMap))
+	for _, m := range g.machineMap {
+		if hasSkipNodeJoinLabel(m) {
+			if planned == nil {
+				planned = make(map[*Machine]struct{}, len(g.nextControlPlanes)+len(g.nextWorkers))
+				for _, p := range g.nextControlPlanes {
+					planned[p] = struct{}{}
+				}
+				for _, p := range g.nextWorkers {
+					planned[p] = struct{}{}
+				}
+			}
+			if _, ok := planned[m]; !ok {
+				continue
+			}
+		}
+		ms = append(ms, m)
+	}
+	return ms
+}
+
+// skipNodeJoinNodes returns the nodes in the cluster whose machine has the skip-k8s-node-join label.
+func (g *Generator) skipNodeJoinNodes(cluster *cke.Cluster) []*cke.Node {
+	if cluster == nil {
+		return nil
+	}
+	var nodes []*cke.Node
+	for _, n := range cluster.Nodes {
+		if m := g.machineMap[n.Address]; m != nil && hasSkipNodeJoinLabel(m) {
+			nodes = append(nodes, n)
+		}
+	}
+	return nodes
+}
+
+// warnSkipNodeJoinNodes logs a warning for each node in the cluster whose machine has the skip-k8s-node-join label.
+func (g *Generator) warnSkipNodeJoinNodes(cluster *cke.Cluster) {
+	for _, n := range g.skipNodeJoinNodes(cluster) {
+		log.Warn("sabakan: machine has the skip-k8s-node-join label but is already a Kubernetes node; it is not removed", map[string]any{
+			"serial":  g.machineMap[n.Address].Spec.Serial,
+			"address": n.Address,
+			"label":   SabakanLabelSkipNodeJoin,
+		})
+	}
+}
+
 func (g *Generator) clearIntermediateData() {
 	g.nextControlPlanes = nil
 	g.nextUnused = nil
@@ -175,7 +237,7 @@ func (g *Generator) clearIntermediateData() {
 
 func (g *Generator) chooseWorkerTmpl() nodeTemplate {
 	count := g.countWorkerByRole
-	machineList := slices.Collect(maps.Values(g.machineMap))
+	machineList := g.candidateMachines()
 
 	least := math.MaxFloat64
 	leastIndex := 0
@@ -294,15 +356,16 @@ func (g *Generator) fill(op *updateOp) (*cke.Cluster, error) {
 		return nil, errNotAvailable
 	}
 
+	candidates := g.candidateMachines()
 	var numAvailableMachines int
 	for _, n := range g.workerTmpls {
 		// If there are worker template without role, we need to count all machines
 		if n.Role == "" {
-			numAvailableMachines = len(filterHealthyMachinesByRole(slices.Collect(maps.Values(g.machineMap)), ""))
+			numAvailableMachines = len(filterHealthyMachinesByRole(candidates, ""))
 			numAvailableMachines -= len(g.nextControlPlanes)
 			break
 		}
-		numAvailableMachines += len(filterHealthyMachinesByRole(slices.Collect(maps.Values(g.machineMap)), n.Role))
+		numAvailableMachines += len(filterHealthyMachinesByRole(candidates, n.Role))
 		if n.Role == g.cpTmpl.Role {
 			numAvailableMachines -= len(g.nextControlPlanes)
 		}
@@ -392,6 +455,8 @@ func (g *Generator) Update(current *cke.Cluster) (*cke.Cluster, error) {
 
 	currentCPs := cke.ControlPlanes(current.Nodes)
 	currentWorkers := cke.Workers(current.Nodes)
+
+	g.warnSkipNodeJoinNodes(current)
 
 	op, err := g.removeNonExistentNode(currentCPs, currentWorkers)
 	if err != nil {
@@ -517,12 +582,7 @@ func (g *Generator) increaseWorker() (*updateOp, error) {
 			healthyWorkers++
 		}
 	}
-	var healthyMachines int
-	for _, m := range g.machineMap {
-		if m.Status.State == StateHealthy {
-			healthyMachines++
-		}
-	}
+	healthyMachines := len(filterHealthyMachinesByRole(g.candidateMachines(), ""))
 	availableWorkers := healthyMachines - len(g.nextControlPlanes)
 
 	if healthyWorkers >= availableWorkers {
@@ -566,7 +626,7 @@ func (g *Generator) decreaseWorker() (*updateOp, error) {
 		name: "decrease worker",
 	}
 
-	if float64(len(g.nextWorkers)-1)/float64(len(g.machineMap))*100 < float64(g.constraints.MinimumWorkersRate) {
+	if float64(len(g.nextWorkers)-1)/float64(len(g.candidateMachines()))*100 < float64(g.constraints.MinimumWorkersRate) {
 		// If the rate of machines is less than threshold, we cannot remove any worker.
 		return nil, nil
 	}
@@ -597,7 +657,7 @@ func (g *Generator) getUnusedMachines(usedNodes []*cke.Node) []*Machine {
 
 	var unused []*Machine
 	for a, m := range g.machineMap {
-		if _, ok := nodeMap[a]; !ok && m.Status.State == StateHealthy {
+		if _, ok := nodeMap[a]; !ok && m.Status.State == StateHealthy && !hasSkipNodeJoinLabel(m) {
 			unused = append(unused, m)
 		}
 	}

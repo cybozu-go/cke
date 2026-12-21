@@ -1393,4 +1393,149 @@ func TestGenerator(t *testing.T) {
 	t.Run("Update", testUpdate)
 	t.Run("RegenerateAfterUpdate", testRegenerateAfterUpdate)
 	t.Run("RackDistribution", testRackDistribution)
+	t.Run("SkipNodeJoinLabel", testSkipNodeJoinLabel)
+}
+
+func testSkipNodeJoinLabel(t *testing.T) {
+	tmpl := &cke.Cluster{
+		Name:          "test",
+		ServiceSubnet: "10.0.0.0/14",
+		Nodes: []*cke.Node{
+			{User: "cybozu", ControlPlane: true},
+			{User: "cybozu"},
+		},
+		Options: cke.Options{
+			Kubelet: cke.KubeletParams{CRIEndpoint: "/var/run/k8s-containerd.sock"},
+		},
+	}
+	newMachines := func() []Machine {
+		machines := []Machine{
+			newTestMachineWithIP(0, testFuture250, StateHealthy, "10.0.0.1", "cs"),
+			newTestMachineWithIP(1, testFuture250, StateHealthy, "10.0.0.2", "cs"),
+			newTestMachineWithIP(2, testFuture250, StateHealthy, "10.0.0.3", "cs"),
+		}
+		machines[1].Spec.Labels = []struct {
+			Name  string `json:"name"`
+			Value string `json:"value"`
+		}{{Name: SabakanLabelSkipNodeJoin, Value: SabakanLabelSkipNodeJoinValue}}
+		return machines
+	}
+	cstr := &cke.Constraints{ControlPlaneCount: 1, MinimumWorkersRate: 0}
+
+	addresses := func(c *cke.Cluster) []string {
+		var as []string
+		for _, n := range c.Nodes {
+			as = append(as, n.Address)
+		}
+		sort.Strings(as)
+		return as
+	}
+
+	// Generate: the labeled machine is not selected.
+	g := NewGenerator(tmpl, cstr, newMachines(), nil, testBaseTS)
+	c, err := g.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cmp.Equal(addresses(c), []string{"10.0.0.1", "10.0.0.3"}) {
+		t.Error("labeled machine must not be added:", addresses(c))
+	}
+
+	// Update: a labeled machine is not added as a new worker.
+	current := &cke.Cluster{Name: "test", Nodes: []*cke.Node{
+		{Address: "10.0.0.1", ControlPlane: true},
+	}}
+	g = NewGenerator(tmpl, cstr, newMachines(), nil, testBaseTS)
+	c, err = g.Update(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c == nil {
+		t.Fatal("unexpected nil")
+	}
+	if !cmp.Equal(addresses(c), []string{"10.0.0.1", "10.0.0.3"}) {
+		t.Error("labeled machine must not be added:", addresses(c))
+	}
+
+	// Update: a labeled machine that is already a node is kept.
+	current = &cke.Cluster{Name: "test", Nodes: []*cke.Node{
+		{Address: "10.0.0.1", ControlPlane: true},
+		{Address: "10.0.0.2"},
+		{Address: "10.0.0.3"},
+	}}
+	g = NewGenerator(tmpl, cstr, newMachines(), nil, testBaseTS)
+	c, err = g.Update(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c != nil {
+		t.Error("existing node must be kept without changes:", addresses(c))
+	}
+	if n := len(g.skipNodeJoinNodes(current)); n != 1 {
+		t.Error("number of skip-node-join nodes must be 1:", n)
+	}
+}
+
+func TestHasSkipNodeJoinLabel(t *testing.T) {
+	cases := []struct {
+		name  string
+		value string
+		set   bool
+		want  bool
+	}{
+		{"true", "true", true, true},
+		{"false", "false", true, false},
+		{"empty", "", true, false},
+		{"other", "yes", true, false},
+		{"no label", "", false, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := &Machine{}
+			if c.set {
+				m.Spec.Labels = []struct {
+					Name  string `json:"name"`
+					Value string `json:"value"`
+				}{{Name: SabakanLabelSkipNodeJoin, Value: c.value}}
+			}
+			if got := hasSkipNodeJoinLabel(m); got != c.want {
+				t.Errorf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+func TestDecreaseWorkerIgnoresSkipNodeJoinMachines(t *testing.T) {
+	skip := []struct {
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	}{{Name: SabakanLabelSkipNodeJoin, Value: SabakanLabelSkipNodeJoinValue}}
+
+	machines := []Machine{
+		newTestMachineWithIP(0, testFuture250, StateRetired, "10.0.0.1", "cs"),
+		newTestMachineWithIP(0, testFuture250, StateHealthy, "10.0.0.2", "cs"),
+		newTestMachineWithIP(0, testFuture250, StateHealthy, "10.0.0.3", "cs"),
+		newTestMachineWithIP(0, testFuture250, StateHealthy, "10.0.0.4", "cs"),
+		newTestMachineWithIP(0, testFuture250, StateHealthy, "10.0.0.5", "cs"),
+	}
+	machines[3].Spec.Labels = skip
+	machines[4].Spec.Labels = skip
+
+	// 2 of 3 candidate machines (67%) remain workers after removal.
+	// Counting the 2 skipped machines, it would be 2 of 5 (40%) and removal would be blocked.
+	g := NewGenerator(&cke.Cluster{}, &cke.Constraints{MinimumWorkersRate: 50}, machines, nil, testBaseTS)
+	for _, ip := range []string{"10.0.0.1", "10.0.0.2", "10.0.0.3"} {
+		g.appendNextWorker(g.machineMap[ip])
+	}
+
+	op, err := g.decreaseWorker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if op == nil {
+		t.Fatal("retired worker must be removed")
+	}
+	if len(g.nextWorkers) != 2 {
+		t.Error("unexpected number of workers:", len(g.nextWorkers))
+	}
 }

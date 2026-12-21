@@ -135,3 +135,11 @@ var sabakanUnusedMachines = prometheus.NewGauge(
 		Help:      "The number of unused machines.",
 	},
 )
+
+var sabakanSkipNodeJoinNodes = prometheus.NewGauge(
+	prometheus.GaugeOpts{
+		Namespace: namespace,
+		Name:      "sabakan_skip_node_join_nodes",
+		Help:      "The number of existing nodes whose machine has the skip-k8s-node-join label.",
+	},
+)

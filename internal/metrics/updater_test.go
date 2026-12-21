@@ -81,18 +81,20 @@ type repairTestCase struct {
 }
 
 type sabakanInput struct {
-	isLeader       bool
-	enabled        bool
-	successful     bool
-	workersByRole  map[string]int
-	unusedMachines int
+	isLeader          bool
+	enabled           bool
+	successful        bool
+	workersByRole     map[string]int
+	unusedMachines    int
+	skipNodeJoinNodes int
 }
 
 type sabakanExpected struct {
-	returned       bool
-	successful     float64
-	workersByRole  []labeledValue
-	unusedMachines float64
+	returned          bool
+	successful        float64
+	workersByRole     []labeledValue
+	unusedMachines    float64
+	skipNodeJoinNodes float64
 }
 
 type updateSabakanIntegrationTestCase struct {
@@ -835,7 +837,8 @@ func testUpdateSabakanIntegration(t *testing.T) {
 					"cs": 17,
 					"ss": 29,
 				},
-				unusedMachines: 42,
+				unusedMachines:    42,
+				skipNodeJoinNodes: 3,
 			},
 			expected: sabakanExpected{
 				returned:   true,
@@ -850,7 +853,8 @@ func testUpdateSabakanIntegration(t *testing.T) {
 						value:  29,
 					},
 				},
-				unusedMachines: 42,
+				unusedMachines:    42,
+				skipNodeJoinNodes: 3,
 			},
 		},
 	}
@@ -865,7 +869,7 @@ func testUpdateSabakanIntegration(t *testing.T) {
 
 			UpdateLeader(tt.input.isLeader)
 			storage.enableSabakan(tt.input.enabled)
-			UpdateSabakanIntegration(tt.input.successful, tt.input.workersByRole, tt.input.unusedMachines, time.Now().UTC())
+			UpdateSabakanIntegration(tt.input.successful, tt.input.workersByRole, tt.input.unusedMachines, tt.input.skipNodeJoinNodes, time.Now().UTC())
 
 			w := httptest.NewRecorder()
 			req := httptest.NewRequest("GET", "/metrics", nil)
@@ -879,13 +883,15 @@ func testUpdateSabakanIntegration(t *testing.T) {
 			successfulFound := false
 			workersFound := false
 			unusedMachinesFound := false
+			skipNodeJoinFound := false
 			for _, mf := range metricsFamily {
 				if !tt.expected.returned {
 					switch *mf.Name {
 					case "cke_sabakan_integration_successful",
 						"cke_sabakan_integration_timestamp_seconds",
 						"cke_sabakan_workers",
-						"cke_sabakan_unused_machines":
+						"cke_sabakan_unused_machines",
+						"cke_sabakan_skip_node_join_nodes":
 						t.Errorf("metrics %q should not be returned", *mf.Name)
 					}
 					continue
@@ -916,6 +922,13 @@ func testUpdateSabakanIntegration(t *testing.T) {
 							t.Errorf("metrics cke_sabakan_workers with labels of %v was not found", exp.labels)
 						}
 					}
+				case "cke_sabakan_skip_node_join_nodes":
+					skipNodeJoinFound = true
+					for _, m := range mf.Metric {
+						if *m.Gauge.Value != tt.expected.skipNodeJoinNodes {
+							t.Errorf("value for cke_sabakan_skip_node_join_nodes is wrong.  expected: %f, actual: %f", tt.expected.skipNodeJoinNodes, *m.Gauge.Value)
+						}
+					}
 				case "cke_sabakan_unused_machines":
 					unusedMachinesFound = true
 					for _, m := range mf.Metric {
@@ -932,6 +945,9 @@ func testUpdateSabakanIntegration(t *testing.T) {
 				if tt.expected.successful == 1 {
 					if !workersFound {
 						t.Errorf("metrics cke_sabakan_workers was not found")
+					}
+					if !skipNodeJoinFound {
+						t.Errorf("metrics cke_sabakan_skip_node_join_nodes was not found")
 					}
 					if !unusedMachinesFound {
 						t.Errorf("metrics cke_sabakan_unused_machines was not found")
