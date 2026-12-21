@@ -16,6 +16,7 @@ CKE exposes the following metrics with the Prometheus format at `/metrics` REST 
 | reboot_queue_running                  | True (=1) if reboot queue is running.                                      | Gauge |                                                   |
 | repair_queue_enabled                  | True (=1) if repair queue is enabled.                                      | Gauge |                                                   |
 | auto_repair_enabled                   | True (=1) if sabakan-triggered automatic repair is enabled.                | Gauge |                                                   |
+| etcd_auto_defrag_enabled              | True (=1) if automatic defragmentation of etcd is enabled.                 | Gauge |                                                   |
 | repair_queue_items                    | The number of repair queue entries remaining per status.                   | Gauge | `status`                                          |
 | repair_queue_entries                  | Information about repair queue entries.                                    | Gauge | `index`, `address`, `operation`, `status`, `step` |
 | sabakan_integration_successful        | True (=1) if sabakan-integration satisfies constraints.                    | Gauge |                                                   |

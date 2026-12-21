@@ -38,6 +38,8 @@ An empty variable is the same as an unset one.
   - [`ckecli etcd issue [--ttl=TTL] [--output=FORMAT] NAME`](#ckecli-etcd-issue---ttlttl---outputformat-name)
   - [`ckecli etcd root-issue [--output=FORMAT]`](#ckecli-etcd-root-issue---outputformat)
   - [`ckecli etcd local-backup`](#ckecli-etcd-local-backup)
+  - [`ckecli etcd auto-defrag enable|disable`](#ckecli-etcd-auto-defrag-enabledisable)
+  - [`ckecli etcd auto-defrag is-enabled`](#ckecli-etcd-auto-defrag-is-enabled)
 - [`ckecli kubernetes`](#ckecli-kubernetes)
   - [`ckecli kubernetes issue [--ttl=TTL] [--group=GROUPNAME] [--user=USERNAME]`](#ckecli-kubernetes-issue---ttlttl---groupgroupname---userusername)
 - [`ckecli resource`](#ckecli-resource)
@@ -234,6 +236,16 @@ Flags:
   -h, --help              help for local-backup
       --max-backups int   the maximum number of backups to keep (default 10)
 ```
+
+### `ckecli etcd auto-defrag enable|disable`
+
+Enable/Disable [automatic defragmentation](etcd.md#defragmentation) of CKE-managed etcd.
+It is enabled by default.
+
+### `ckecli etcd auto-defrag is-enabled`
+
+Show automatic defragmentation is enabled or disabled.
+It displays `true` or `false`.
 
 ## `ckecli kubernetes`
 

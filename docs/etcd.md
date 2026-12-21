@@ -149,6 +149,15 @@ Note that the clients connected to the member being defragmented, including
 snapshot of the member is being taken, e.g. by `ckecli etcd local-backup`, the
 member may not respond until the snapshot finishes.
 
+Automatic defragmentation is enabled by default.  It can be disabled and
+enabled again with [`ckecli etcd auto-defrag`](ckecli.md#ckecli-etcd-auto-defrag-enabledisable):
+
+```console
+$ ckecli etcd auto-defrag disable
+$ ckecli etcd auto-defrag is-enabled
+false
+```
+
 The operation is recorded as `etcd-defrag` in [the operation records](record.md).
 
 Backup

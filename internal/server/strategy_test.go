@@ -2599,7 +2599,7 @@ func TestDecideOps(t *testing.T) {
 				}
 			}),
 			ExpectedOps:   []opData{{"etcd-defrag", 1}},
-			ExpectedPhase: cke.PhaseEtcdMaintain,
+			ExpectedPhase: cke.PhaseEtcdDefrag,
 		},
 		{
 			Name: "EtcdDefragAfterRestart",
@@ -2644,7 +2644,7 @@ func TestDecideOps(t *testing.T) {
 				}
 			}),
 			ExpectedOps:   []opData{{"etcd-defrag", 1}},
-			ExpectedPhase: cke.PhaseEtcdMaintain,
+			ExpectedPhase: cke.PhaseEtcdDefrag,
 		},
 		{
 			Name: "EtcdDefragRebootingCP",
@@ -2663,6 +2663,17 @@ func TestDecideOps(t *testing.T) {
 			Input: newData().withK8sResourceReady().withRepairEntries([]*cke.RepairQueueEntry{
 				{Address: nodeNames[0], Status: cke.RepairStatusProcessing},
 			}).with(func(d testData) {
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   nil,
+			ExpectedPhase: cke.PhaseCompleted,
+		},
+		{
+			Name: "EtcdDefragDisabled",
+			Input: newData().withK8sResourceReady().with(func(d testData) {
+				d.Status.Etcd.AutoDefragDisabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}

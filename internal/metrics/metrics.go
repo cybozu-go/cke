@@ -82,6 +82,13 @@ var autoRepairEnabled = prometheus.NewDesc(
 	nil,
 )
 
+var etcdAutoDefragEnabled = prometheus.NewDesc(
+	prometheus.BuildFQName(namespace, "", "etcd_auto_defrag_enabled"),
+	"1 if automatic defragmentation of etcd is enabled.",
+	nil,
+	nil,
+)
+
 var repairQueueItems = prometheus.NewDesc(
 	prometheus.BuildFQName(namespace, "", "repair_queue_items"),
 	"The number of repair queue entries remaining per status.",

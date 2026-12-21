@@ -108,6 +108,7 @@ func TestMetricsUpdater(t *testing.T) {
 	t.Run("UpdateRebootQueueItems", testUpdateRebootQueueItems)
 	t.Run("UpdateNodeRebootStatus", testUpdateNodeRebootStatus)
 	t.Run("UpdateRepair", testRepair)
+	t.Run("EtcdAutoDefrag", testEtcdAutoDefrag)
 	t.Run("UpdateSabakanIntegration", testUpdateSabakanIntegration)
 }
 
@@ -942,6 +943,50 @@ func testUpdateSabakanIntegration(t *testing.T) {
 	}
 }
 
+func testEtcdAutoDefrag(t *testing.T) {
+	testCases := []struct {
+		name     string
+		enabled  bool
+		expected float64
+	}{
+		{"enabled", true, 1},
+		{"disabled", false, 0},
+	}
+
+	for _, tt := range testCases {
+		t.Run(tt.name, func(t *testing.T) {
+			collector, storage := newTestCollector()
+			storage.enableAutoDefrag(tt.enabled)
+			handler := GetHandler(collector)
+
+			w := httptest.NewRecorder()
+			req := httptest.NewRequest("GET", "/metrics", nil)
+			handler.ServeHTTP(w, req)
+
+			metricsFamily, err := parseMetrics(w.Result())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			found := false
+			for _, mf := range metricsFamily {
+				if *mf.Name != "cke_etcd_auto_defrag_enabled" {
+					continue
+				}
+				for _, m := range mf.Metric {
+					found = true
+					if *m.Gauge.Value != tt.expected {
+						t.Errorf("value for cke_etcd_auto_defrag_enabled is wrong.  expected: %f, actual %f", tt.expected, *m.Gauge.Value)
+					}
+				}
+			}
+			if !found {
+				t.Error("metrics cke_etcd_auto_defrag_enabled was not found")
+			}
+		})
+	}
+}
+
 func newTestCollector() (prometheus.Collector, *testStorage) {
 	s := &testStorage{
 		cluster: new(cke.Cluster),
@@ -954,6 +999,7 @@ type testStorage struct {
 	sabakanEnabled     bool
 	rebootQueueEnabled bool
 	autoRepairEnabled  bool
+	autoDefragEnabled  bool
 	rebootQueueRunning bool
 	rebootEntries      []*cke.RebootQueueEntry
 	repairQueueEnabled bool
@@ -975,6 +1021,14 @@ func (s *testStorage) IsRebootQueueDisabled(_ context.Context) (bool, error) {
 
 func (s *testStorage) IsAutoRepairDisabled(_ context.Context) (bool, error) {
 	return !s.autoRepairEnabled, nil
+}
+
+func (s *testStorage) IsAutoDefragDisabled(_ context.Context) (bool, error) {
+	return !s.autoDefragEnabled, nil
+}
+
+func (s *testStorage) enableAutoDefrag(flag bool) {
+	s.autoDefragEnabled = flag
 }
 
 func (s *testStorage) enableRebootQueue(flag bool) {

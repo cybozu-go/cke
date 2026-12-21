@@ -106,10 +106,11 @@ func DecideOps(c *cke.Cluster, cs *cke.ClusterStatus, constraints *cke.Constrain
 		return ops, cke.PhaseRebootNodes
 	}
 
-	// 12. Defragment etcd.  This comes last not to block the other operations
-	// when defragmentation keeps failing; it is not essential for the cluster.
+	// 12. Defragment etcd.  This comes last and has its own phase not to block
+	// the other operations and the integrator when defragmentation keeps
+	// failing; it is not essential for the cluster.
 	if o := etcdDefragOp(cs, nf); o != nil {
-		return []cke.Operator{o}, cke.PhaseEtcdMaintain
+		return []cke.Operator{o}, cke.PhaseEtcdDefrag
 	}
 
 	return nil, cke.PhaseCompleted
@@ -277,6 +278,10 @@ func etcdMaintOp(c *cke.Cluster, nf *NodeFilter) cke.Operator {
 
 // etcdDefragOp returns an Operator to defragment an etcd member, if any.
 func etcdDefragOp(cs *cke.ClusterStatus, nf *NodeFilter) cke.Operator {
+	if cs.Etcd.AutoDefragDisabled {
+		return nil
+	}
+
 	nodes := nf.EtcdFragmentedMembers()
 	if len(nodes) == 0 {
 		return nil

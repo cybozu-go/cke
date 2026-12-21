@@ -68,6 +68,11 @@ func (c Controller) GetClusterStatus(ctx context.Context, cluster *cke.Cluster, 
 	}
 	cs.Etcd = ecs
 
+	cs.Etcd.AutoDefragDisabled, err = inf.Storage().IsAutoDefragDisabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	var livingMaster *cke.Node
 	for _, n := range cke.ControlPlanes(cluster.Nodes) {
 		ns := statuses[n.Address]
