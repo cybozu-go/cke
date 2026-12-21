@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/cybozu-go/etcdutil"
-	"github.com/cybozu-go/well"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	clientv3 "go.etcd.io/etcd/client/v3"
@@ -40,7 +39,7 @@ const (
 
 var (
 	sshClients = make(map[string]*sshAgent)
-	httpClient = &well.HTTPClient{Client: &http.Client{}}
+	httpClient = &http.Client{}
 
 	agentDialer = &net.Dialer{
 		Timeout:   defaultDialTimeout,

@@ -2,8 +2,8 @@ package op
 
 import (
 	"context"
+	"net/http"
 
-	"github.com/cybozu-go/well"
 	vault "github.com/hashicorp/vault/api"
 	clientv3 "go.etcd.io/etcd/client/v3"
 	"k8s.io/client-go/kubernetes"
@@ -32,8 +32,8 @@ func (f *fakeInfrastructure) K8sConfig(_ context.Context, _ *cke.Node) (*rest.Co
 func (f *fakeInfrastructure) K8sClient(_ context.Context, _ *cke.Node) (kubernetes.Interface, error) {
 	return f.cs, nil
 }
-func (f *fakeInfrastructure) HTTPClient() *well.HTTPClient { panic("not implemented") }
-func (f *fakeInfrastructure) HTTPSClient(_ context.Context) (*well.HTTPClient, error) {
+func (f *fakeInfrastructure) HTTPClient() *http.Client { panic("not implemented") }
+func (f *fakeInfrastructure) HTTPSClient(_ context.Context) (*http.Client, error) {
 	panic("not implemented")
 }
 func (f *fakeInfrastructure) ReleaseAgent(_ string) {}

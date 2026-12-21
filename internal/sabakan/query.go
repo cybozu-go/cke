@@ -10,14 +10,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/cybozu-go/well"
-
 	"github.com/cybozu-go/cke"
 )
 
-var httpClient = &well.HTTPClient{
-	Client: &http.Client{},
-}
+var httpClient = &http.Client{}
 
 // GraphQLQuery is GraphQL query to retrieve machine information from sabakan.
 const GraphQLQuery = `
@@ -217,7 +213,7 @@ func QueryNonHealthy(ctx context.Context, storage cke.Storage) ([]Machine, error
 	return doQuery(ctx, url, variables, httpClient)
 }
 
-func doQuery(ctx context.Context, url string, vars *QueryVariables, hc *well.HTTPClient) ([]Machine, error) {
+func doQuery(ctx context.Context, url string, vars *QueryVariables, hc *http.Client) ([]Machine, error) {
 	body := struct {
 		Query     string          `json:"query"`
 		Variables *QueryVariables `json:"variables,omitempty"`

@@ -19,9 +19,7 @@ import (
 	"k8s.io/client-go/rest"
 )
 
-var httpClient = &well.HTTPClient{
-	Client: &http.Client{},
-}
+var httpClient = &http.Client{}
 
 var vaultClient atomic.Value
 
@@ -56,7 +54,7 @@ type KubeHTTP struct {
 	cache  *certCache
 	err    error
 	ca     string
-	client *well.HTTPClient
+	client *http.Client
 }
 
 // Init initializes KubeHTTP.
@@ -76,12 +74,10 @@ func (k *KubeHTTP) Init(ctx context.Context, inf Infrastructure) error {
 
 		cp := x509.NewCertPool()
 		cp.AppendCertsFromPEM([]byte(k.ca))
-		k.client = &well.HTTPClient{
-			Client: &http.Client{
-				Transport: &http.Transport{
-					TLSClientConfig: &tls.Config{
-						RootCAs: cp,
-					},
+		k.client = &http.Client{
+			Transport: &http.Transport{
+				TLSClientConfig: &tls.Config{
+					RootCAs: cp,
 				},
 			},
 		}
@@ -108,7 +104,7 @@ func (k *KubeHTTP) GetCert(ctx context.Context, inf Infrastructure) (cert, key [
 }
 
 // Client returns a HTTP client to acess kube-apiserver.
-func (k *KubeHTTP) Client() *well.HTTPClient {
+func (k *KubeHTTP) Client() *http.Client {
 	return k.client
 }
 
@@ -137,8 +133,8 @@ type Infrastructure interface {
 	NewEtcdClient(ctx context.Context, endpoints []string) (*clientv3.Client, error)
 	K8sConfig(ctx context.Context, n *Node) (*rest.Config, error)
 	K8sClient(ctx context.Context, n *Node) (kubernetes.Interface, error)
-	HTTPClient() *well.HTTPClient
-	HTTPSClient(ctx context.Context) (*well.HTTPClient, error)
+	HTTPClient() *http.Client
+	HTTPSClient(ctx context.Context) (*http.Client, error)
 
 	ReleaseAgent(addrs string)
 }
@@ -319,11 +315,11 @@ func (i *ckeInfrastructure) K8sClient(ctx context.Context, n *Node) (kubernetes.
 	return kubernetes.NewForConfig(cfg)
 }
 
-func (i *ckeInfrastructure) HTTPClient() *well.HTTPClient {
+func (i *ckeInfrastructure) HTTPClient() *http.Client {
 	return httpClient
 }
 
-func (i *ckeInfrastructure) HTTPSClient(ctx context.Context) (*well.HTTPClient, error) {
+func (i *ckeInfrastructure) HTTPSClient(ctx context.Context) (*http.Client, error) {
 	err := i.init(ctx)
 	if err != nil {
 		return nil, err
