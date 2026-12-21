@@ -9,7 +9,6 @@ import (
 
 	"github.com/cybozu-go/etcdutil"
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 	"github.com/spf13/cobra"
 	clientv3 "go.etcd.io/etcd/client/v3"
 	"sigs.k8s.io/yaml"
@@ -52,11 +51,6 @@ with etcd.  CKE server watches etcd to receive any updates.`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		// without this, each subcommand's RunE would display usage text.
 		cmd.SilenceUsage = true
-
-		err := well.LogConfig{}.Apply()
-		if err != nil {
-			return err
-		}
 
 		cfg, err := loadConfig(cfgFile)
 		if err != nil {

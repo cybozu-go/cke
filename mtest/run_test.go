@@ -211,10 +211,10 @@ func runCKE(image string) error {
 			defer sess.Close()
 			return sess.Run("sudo mkdir -p /var/lib/cke && sudo systemd-run --unit=cke.service " +
 				"docker run --rm --network=host --name cke " +
-				"-e GOFAIL_HTTP=0.0.0.0:1234 " +
+				"-e GOFAIL_HTTP=0.0.0.0:1234 -e CYBOZU_LOG_LEVEL=debug " +
 				"--mount type=bind,source=/var/lib/cke,target=/var/lib/cke " +
 				"--mount type=bind,source=/etc/cke/,target=/etc/cke/ " +
-				image + " --config /etc/cke/cke.yml --interval 3s --session-ttl 5s --loglevel debug")
+				image + " --config /etc/cke/cke.yml --interval 3s --session-ttl 5s")
 		})
 	}
 	return g.Wait()

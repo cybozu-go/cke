@@ -40,7 +40,6 @@ linters:
         - github.com/cybozu-go/log.Info
         - github.com/cybozu-go/log.Warn
         - github.com/cybozu-go/log.Error
-        - (github.com/cybozu-go/well.LogConfig).Apply
     depguard:
       rules:
         restricted-packages:

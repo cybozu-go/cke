@@ -10,7 +10,6 @@ import (
 
 	"github.com/cybozu-go/etcdutil"
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 	"github.com/spf13/pflag"
 	"go.etcd.io/etcd/client/v3/concurrency"
 	"golang.org/x/sync/errgroup"
@@ -46,7 +45,6 @@ func loadConfig(p string) (*etcdutil.Config, error) {
 
 func main() {
 	pflag.Parse()
-	well.LogConfig{}.Apply()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
