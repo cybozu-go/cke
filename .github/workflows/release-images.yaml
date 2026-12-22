@@ -1,21 +1,69 @@
 name: release
 on:
   push:
-    tags:
-      - 'v*'
-env:
-  prerelease: ${{ contains(github.ref, '-') }}
+    branches:
+      - main
+      - 'release-[0-9]+.[0-9]+'
+    paths:
+      - VERSION
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+  queue: max
+
 permissions:
   contents: read
-  id-token: write
+
 jobs:
+  check-version:
+    name: Check version
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check VERSION
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error file=VERSION::Invalid version: '${version}'"
+            exit 1
+          fi
+          git check-ref-format "refs/tags/v$version"
+
+          stable=${version%%-*}
+          if [[ "$GITHUB_REF_NAME" != main && "$GITHUB_REF_NAME" != "release-${stable%.*}" ]]; then
+            echo "::error file=VERSION::Version $version does not match $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists. Skipping."
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
   sonobuoy:
+    if: needs.check-version.outputs.version != ''
+    needs: check-version
     name: Run sonobuoy
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write
     env:
       ZONE: ${{ vars.ZONE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Go itself never runs on this runner in this job.
       # This step only writes the Takumi Guard credentials to ~/.netrc, which is then copied to the sonobuoy GCP instance.
       - uses: flatt-security/setup-takumi-guard-golang@02545d3425218766aac4dca114dcc3f6eaa0df4a # v1.3.0
@@ -27,13 +75,9 @@ jobs:
           credentials_json: ${{ secrets.NECO_TEST_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
       - name: Set GCP instance name
-        run: echo "INSTANCE_NAME=cke-${{ matrix.suite }}-${{ github.run_number }}-$(TZ=Asia/Tokyo date +%H%M%S)" >> $GITHUB_ENV
+        run: echo "INSTANCE_NAME=cke-sonobuoy-${{ github.run_number }}-$(TZ=Asia/Tokyo date +%H%M%S)" >> $GITHUB_ENV
       - name: Run sonobuoy
-        run: |
-          if [ ${{ github.event_name }} = "pull_request" ]; then
-            GITHUB_SHA=$(cat ${GITHUB_EVENT_PATH} | jq -r '.pull_request.head.sha')
-          fi
-          ./bin/run-sonobuoy.sh
+        run: ./bin/run-sonobuoy.sh
         timeout-minutes: 240
       - name: Check failures
         run: |
@@ -46,7 +90,10 @@ jobs:
           retention-days: 1
   release-cke-image:
     name: Release CKE Image
-    needs: sonobuoy
+    needs: [check-version, sonobuoy]
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      prerelease: ${{ contains(needs.check-version.outputs.version, '-') }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -70,14 +117,23 @@ jobs:
           images: |
             ghcr.io/${{ github.repository_owner }}/cke
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}},enable=${{ env.prerelease == 'false' }}
+            type=semver,pattern={{version}},value=${{ env.VERSION }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.VERSION }},enable=${{ env.prerelease == 'false' }}
       - name: Log in to ghcr.io
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check release target
+        run: |
+          git fetch --quiet --no-tags --depth=1 origin "$GITHUB_REF"
+          git diff --exit-code HEAD FETCH_HEAD -- VERSION
+          tags=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+          if [[ -n "$tags" ]]; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
       - name: Build and Push cke
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -89,7 +145,10 @@ jobs:
   release-github:
     name: Release on GitHub
     runs-on: ubuntu-26.04
-    needs: release-cke-image
+    needs: [check-version, release-cke-image]
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      prerelease: ${{ contains(needs.check-version.outputs.version, '-') }}
     permissions:
       contents: write # gh release create
       id-token: write
@@ -105,22 +164,25 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sonobuoy-test
-      - name: Extract tag
-        id: extract-tag
-        run: echo "tag=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
       - name: Prepare files
         run: |
           mkdir /tmp/upload
           cp ./sonobuoy.tar.gz /tmp/upload
           tar xzf ./sonobuoy.tar.gz -C /tmp/upload --strip-components=4 plugins/e2e/results/global/e2e.log plugins/e2e/results/global/junit_01.xml
-          sed "s/vX\.Y\.Z/v${{ steps.extract-tag.outputs.tag }}/" sonobuoy/README.md > /tmp/upload/README.md
-          sed "s/vX\.Y\.Z/v${{ steps.extract-tag.outputs.tag }}/" sonobuoy/PRODUCT.yaml > /tmp/upload/PRODUCT.yaml
+          sed "s/vX\.Y\.Z/v$VERSION/" sonobuoy/README.md > /tmp/upload/README.md
+          sed "s/vX\.Y\.Z/v$VERSION/" sonobuoy/PRODUCT.yaml > /tmp/upload/PRODUCT.yaml
           GOBIN=/tmp/upload CGO_ENABLED=0 go install -buildvcs=false ./cmd/cke ./cmd/ckecli
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          tags=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+          if [[ -n "$tags" ]]; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
           if ${{ env.prerelease }}; then
             PRERELEASE="--prerelease"
           fi
-          gh release create v${{ steps.extract-tag.outputs.tag }} ${PRERELEASE} -t v${{ steps.extract-tag.outputs.tag }}  -n "See [CHANGELOG.md](./CHANGELOG.md) for details." /tmp/upload/*
+          gh release create "v$VERSION" --target "$GITHUB_SHA" ${PRERELEASE} \
+            -t "v$VERSION" --generate-notes /tmp/upload/*

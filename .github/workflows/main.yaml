@@ -18,6 +18,27 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Check VERSION
+        run: |
+          version=$(cat VERSION)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error file=VERSION::Invalid version: '${version}'"
+            exit 1
+          fi
+          git check-ref-format "refs/tags/v${version}"
+
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            changes=$(git diff --name-only HEAD^1 HEAD -- VERSION)
+            if [[ -n "$changes" ]]; then
+              tags=$(git ls-remote --tags origin "refs/tags/v${version}")
+              if [[ -n "$tags" ]]; then
+                echo "::error file=VERSION::Tag v${version} already exists."
+                exit 1
+              fi
+            fi
+          fi
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
@@ -128,7 +149,7 @@ jobs:
           bot-id: ${{ vars.TAKUMI_GUARD_BOT_ID }}
       - name: Check image consistency
         run: |
-          REV=$(awk '/const Version/ {print $4}' ../version.go | sed -E 's/^"(1.[[:digit:]]+).*/\1/')
+          REV=$(cut -d. -f1,2 ../VERSION)
           COMPOSE_REV=$(sed -nE 's,.*ghcr.io/cybozu-go/cke:(.*)$,\1,p' docker-compose.yml)
           if [ "$REV" != "$COMPOSE_REV" ]; then
               echo Update CKE branch tag in example/docker-compose.yml
