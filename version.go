@@ -1,7 +1,15 @@
 package cke
 
-// Version represents current cke version
-const Version = "1.36.3"
+import (
+	_ "embed"
+	"strings"
+)
+
+//go:embed VERSION
+var versionFile string
+
+// Version represents the current CKE version.
+var Version = strings.TrimSpace(versionFile)
 
 // ConfigVersion represents the current configuration scheme
 // of how CKE constructs its Kubernetes cluster.
