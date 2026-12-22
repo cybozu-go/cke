@@ -3,6 +3,8 @@ package etcd
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	clientv3 "go.etcd.io/etcd/client/v3"
@@ -41,7 +43,7 @@ func (o *etcdDefragOp) NextCommand() cke.Commander {
 	switch o.step {
 	case 0:
 		o.step++
-		return waitEtcdSyncCommand{etcdEndpoints(o.cpNodes), true}
+		return waitAllEtcdMembersCommand{etcdEndpoints(o.cpNodes)}
 	case 1:
 		o.step++
 		return defragCommand{cke.EtcdClientURL(o.target.Address)}
@@ -53,6 +55,79 @@ func (o *etcdDefragOp) Targets() []string {
 	return []string{
 		o.target.Address,
 	}
+}
+
+// waitAllEtcdMembersCommand checks that every etcd member is in sync just
+// before defragmentation.
+//
+// This is stricter than waitEtcdSyncCommand, which tolerates unresponsive
+// members as long as a majority plus one respond.  The member to be
+// defragmented stops responding, so starting with a member already down could
+// leave the cluster without a quorum, or without any margin for another
+// failure.
+type waitAllEtcdMembersCommand struct {
+	endpoints []string
+}
+
+func (c waitAllEtcdMembersCommand) Run(ctx context.Context, inf cke.Infrastructure, _ string) error {
+	return checkAllMembersInSync(ctx, func(endpoints []string) (*clientv3.Client, error) {
+		return inf.NewEtcdClient(ctx, endpoints)
+	}, c.endpoints)
+}
+
+func (c waitAllEtcdMembersCommand) Command() cke.Command {
+	return cke.Command{
+		Name:   "wait-all-etcd-members",
+		Target: strings.Join(c.endpoints, ","),
+	}
+}
+
+// checkAllMembersInSync returns an error unless the cluster accepts writes and
+// every member at the endpoints serves a linearizable read at the latest
+// revision.  It does not retry; defragmentation is simply postponed to a later
+// run if a member is not ready.
+func checkAllMembersInSync(ctx context.Context, newClient func(endpoints []string) (*clientv3.Client, error), endpoints []string) error {
+	cli, err := newClient(endpoints)
+	if err != nil {
+		return err
+	}
+	defer cli.Close()
+
+	ct, cancel := context.WithTimeout(ctx, op.TimeoutDuration)
+	defer cancel()
+	resp, err := cli.Grant(ct, 10)
+	if err != nil {
+		return err
+	}
+	if resp.ID == clientv3.NoLease {
+		return errors.New("no lease")
+	}
+
+	for _, ep := range endpoints {
+		if err := checkMemberInSync(ctx, newClient, ep, resp.Revision); err != nil {
+			return fmt.Errorf("etcd member %s is not in sync: %w", ep, err)
+		}
+	}
+	return nil
+}
+
+func checkMemberInSync(ctx context.Context, newClient func(endpoints []string) (*clientv3.Client, error), endpoint string, clusterRev int64) error {
+	cli, err := newClient([]string{endpoint})
+	if err != nil {
+		return err
+	}
+	defer cli.Close()
+
+	ct, cancel := context.WithTimeout(ctx, op.TimeoutDuration)
+	defer cancel()
+	resp, err := cli.Get(ct, "health")
+	if err != nil {
+		return err
+	}
+	if resp.Header.Revision < clusterRev {
+		return fmt.Errorf("revision %d is behind %d", resp.Header.Revision, clusterRev)
+	}
+	return nil
 }
 
 type defragCommand struct {

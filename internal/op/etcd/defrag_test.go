@@ -22,6 +22,15 @@ const etcdBinary = "../../../testbin/etcd"
 func startEtcdCluster(t *testing.T, n, basePort int) []string {
 	t.Helper()
 
+	endpoints, _ := startEtcdClusterWithStop(t, n, basePort)
+	return endpoints
+}
+
+// startEtcdClusterWithStop is startEtcdCluster that also returns a function to
+// stop the i-th member.
+func startEtcdClusterWithStop(t *testing.T, n, basePort int) ([]string, func(i int)) {
+	t.Helper()
+
 	clientURLs := make([]string, n)
 	peerURLs := make([]string, n)
 	initialCluster := make([]string, n)
@@ -31,6 +40,7 @@ func startEtcdCluster(t *testing.T, n, basePort int) []string {
 		initialCluster[i] = fmt.Sprintf("m%d=%s", i, peerURLs[i])
 	}
 
+	cmds := make([]*exec.Cmd, n)
 	for i := range n {
 		cmd := exec.Command(etcdBinary,
 			"--name", fmt.Sprintf("m%d", i),
@@ -45,6 +55,7 @@ func startEtcdCluster(t *testing.T, n, basePort int) []string {
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
+		cmds[i] = cmd
 		t.Cleanup(func() {
 			_ = cmd.Process.Kill()
 			_ = cmd.Wait()
@@ -68,7 +79,10 @@ func startEtcdCluster(t *testing.T, n, basePort int) []string {
 			time.Sleep(100 * time.Millisecond)
 		}
 	}
-	return clientURLs
+	return clientURLs, func(i int) {
+		_ = cmds[i].Process.Kill()
+		_ = cmds[i].Wait()
+	}
 }
 
 func newTestClient(t *testing.T, endpoint string) *clientv3.Client {
@@ -185,5 +199,33 @@ func TestDefragMemberWithoutTransferee(t *testing.T) {
 	}
 	if count := defragCount(t, ep); count != 0 {
 		t.Errorf("the leader was defragmented %d times", count)
+	}
+}
+
+func TestCheckAllMembersInSync(t *testing.T) {
+	// With 4 members, waitEtcdSyncCommand accepts 3 responsive members, but
+	// defragmenting one of them would leave 2, which is less than the quorum.
+	endpoints, stop := startEtcdClusterWithStop(t, 4, 12501)
+	ctx := context.Background()
+
+	newClient := func(endpoints []string) (*clientv3.Client, error) {
+		return clientv3.New(clientv3.Config{
+			Endpoints:   endpoints,
+			DialTimeout: 5 * time.Second,
+		})
+	}
+
+	if err := checkAllMembersInSync(ctx, newClient, endpoints); err != nil {
+		t.Fatal("all members are running, but:", err)
+	}
+
+	stop(3)
+
+	err := checkAllMembersInSync(ctx, newClient, endpoints)
+	if err == nil {
+		t.Fatal("checkAllMembersInSync should fail if a member is down")
+	}
+	if !strings.Contains(err.Error(), endpoints[3]) {
+		t.Error("the error should name the member that is down:", err)
 	}
 }
