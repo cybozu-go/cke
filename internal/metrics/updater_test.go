@@ -1028,8 +1028,8 @@ func (s *testStorage) IsAutoRepairDisabled(_ context.Context) (bool, error) {
 	return !s.autoRepairEnabled, nil
 }
 
-func (s *testStorage) IsAutoDefragDisabled(_ context.Context) (bool, error) {
-	return !s.autoDefragEnabled, nil
+func (s *testStorage) IsAutoDefragEnabled(_ context.Context) (bool, error) {
+	return s.autoDefragEnabled, nil
 }
 
 func (s *testStorage) enableAutoDefrag(flag bool) {

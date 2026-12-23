@@ -68,7 +68,7 @@ func (c Controller) GetClusterStatus(ctx context.Context, cluster *cke.Cluster, 
 	}
 	cs.Etcd = ecs
 
-	cs.Etcd.AutoDefragDisabled, err = inf.Storage().IsAutoDefragDisabled(ctx)
+	cs.Etcd.AutoDefragEnabled, err = inf.Storage().IsAutoDefragEnabled(ctx)
 	if err != nil {
 		return nil, err
 	}

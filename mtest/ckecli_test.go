@@ -161,8 +161,8 @@ func testCKECLI() {
 
 	It("should invoke etcd auto-defrag subcommand successfully", func() {
 		ckecliSafe("etcd", "auto-defrag", "is-enabled")
-		ckecliSafe("etcd", "auto-defrag", "disable")
 		ckecliSafe("etcd", "auto-defrag", "enable")
+		ckecliSafe("etcd", "auto-defrag", "disable")
 	})
 
 	It("should invoke auto-repair subcommand successfully", func() {

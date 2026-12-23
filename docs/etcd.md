@@ -121,8 +121,9 @@ amount of data is stable.  [Defragmentation][Defragmentation] is necessary to
 shrink the file, and etcd stops accepting writes if the file reaches the quota
 given by `--quota-backend-bytes`.
 
-CKE defragments etcd members automatically.  A member is defragmented when both
-of the following conditions are met:
+CKE can defragment etcd members automatically.  This is disabled by default;
+see below for how to enable it.  When it is enabled, a member is defragmented
+when both of the following conditions are met:
 
 - The size of the database file is 70% of the quota or more.
 - The space to be reclaimed, i.e. the difference between the size of the
@@ -149,13 +150,13 @@ Note that the clients connected to the member being defragmented, including
 snapshot of the member is being taken, e.g. by `ckecli etcd local-backup`, the
 member may not respond until the snapshot finishes.
 
-Automatic defragmentation is enabled by default.  It can be disabled and
-enabled again with [`ckecli etcd auto-defrag`](ckecli.md#ckecli-etcd-auto-defrag-enabledisable):
+Automatic defragmentation is disabled by default.  It can be enabled and
+disabled again with [`ckecli etcd auto-defrag`](ckecli.md#ckecli-etcd-auto-defrag-enabledisable):
 
 ```console
-$ ckecli etcd auto-defrag disable
+$ ckecli etcd auto-defrag enable
 $ ckecli etcd auto-defrag is-enabled
-false
+true
 ```
 
 The operation is recorded as `etcd-defrag` in [the operation records](record.md).

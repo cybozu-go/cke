@@ -1147,36 +1147,36 @@ func testStorageAutoDefrag(t *testing.T) {
 	s := Storage{client}
 	ctx := context.Background()
 
-	disabled, err := s.IsAutoDefragDisabled(ctx)
+	enabled, err := s.IsAutoDefragEnabled(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if disabled {
-		t.Error("automatic defragmentation should not be disabled by default")
-	}
-
-	err = s.EnableAutoDefrag(ctx, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	disabled, err = s.IsAutoDefragDisabled(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !disabled {
-		t.Error("automatic defragmentation could not be disabled")
+	if enabled {
+		t.Error("automatic defragmentation should be disabled by default")
 	}
 
 	err = s.EnableAutoDefrag(ctx, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	disabled, err = s.IsAutoDefragDisabled(ctx)
+	enabled, err = s.IsAutoDefragEnabled(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if disabled {
-		t.Error("automatic defragmentation could not be re-enabled")
+	if !enabled {
+		t.Error("automatic defragmentation could not be enabled")
+	}
+
+	err = s.EnableAutoDefrag(ctx, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enabled, err = s.IsAutoDefragEnabled(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if enabled {
+		t.Error("automatic defragmentation could not be disabled again")
 	}
 }
 

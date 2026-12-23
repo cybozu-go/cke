@@ -46,7 +46,7 @@ type storage interface {
 	GetRebootsEntries(ctx context.Context) ([]*cke.RebootQueueEntry, error)
 	IsRepairQueueDisabled(ctx context.Context) (bool, error)
 	IsAutoRepairDisabled(ctx context.Context) (bool, error)
-	IsAutoDefragDisabled(ctx context.Context) (bool, error)
+	IsAutoDefragEnabled(ctx context.Context) (bool, error)
 	GetRepairsEntries(ctx context.Context) ([]*cke.RepairQueueEntry, error)
 	GetCluster(ctx context.Context) (*cke.Cluster, error)
 }
@@ -162,15 +162,15 @@ func (c nodeMetricsCollector) collectEtcd(ch chan<- prometheus.Metric) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	disabled, err := c.storage.IsAutoDefragDisabled(ctx)
+	isEnabled, err := c.storage.IsAutoDefragEnabled(ctx)
 	if err != nil {
-		log.Error("failed to get if auto defrag is disabled", map[string]any{
+		log.Error("failed to get if auto defrag is enabled", map[string]any{
 			log.FnError: err,
 		})
 		return
 	}
 	var enabled float64
-	if !disabled {
+	if isEnabled {
 		enabled = 1
 	}
 

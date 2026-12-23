@@ -9,7 +9,7 @@ This project employs a versioning scheme described in [RELEASE.md](RELEASE.md#ve
 ### Added
 
 - Defragment etcd members automatically in [#983](https://github.com/cybozu-go/cke/pull/983)
-    - `ckecli etcd auto-defrag enable|disable|is-enabled` turns it on and off
+    - It is disabled by default; `ckecli etcd auto-defrag enable|disable|is-enabled` turns it on and off
     - `cke_etcd_auto_defrag_enabled` metric shows whether it is enabled
 
 ## [1.36.3]

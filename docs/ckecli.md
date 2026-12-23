@@ -240,7 +240,7 @@ Flags:
 ### `ckecli etcd auto-defrag enable|disable`
 
 Enable/Disable [automatic defragmentation](etcd.md#defragmentation) of CKE-managed etcd.
-It is enabled by default.
+It is disabled by default.
 
 ### `ckecli etcd auto-defrag is-enabled`
 
