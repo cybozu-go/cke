@@ -219,13 +219,16 @@ func TestCheckAllMembersInSync(t *testing.T) {
 		t.Fatal("all members are running, but:", err)
 	}
 
-	stop(3)
+	// Stop a follower.  Stopping the leader would also fail the check, but
+	// with an error of the write that is lost during the leader election.
+	down := (leaderIndex(t, endpoints) + 1) % len(endpoints)
+	stop(down)
 
 	err := checkAllMembersInSync(ctx, newClient, endpoints)
 	if err == nil {
 		t.Fatal("checkAllMembersInSync should fail if a member is down")
 	}
-	if !strings.Contains(err.Error(), endpoints[3]) {
+	if !strings.Contains(err.Error(), endpoints[down]) {
 		t.Error("the error should name the member that is down:", err)
 	}
 }
