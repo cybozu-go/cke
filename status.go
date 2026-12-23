@@ -17,8 +17,8 @@ type EtcdClusterStatus struct {
 	// MemberStatuses has the statuses of the members that responded.
 	// Keys are the same as Members.
 	MemberStatuses map[string]EtcdMemberStatus
-	// AutoDefragEnabled is true if automatic defragmentation is enabled.
-	AutoDefragEnabled bool
+	// AutoDefragDisabled is true if automatic defragmentation is disabled.
+	AutoDefragDisabled bool
 }
 
 // EtcdMemberStatus is the status of an etcd member.

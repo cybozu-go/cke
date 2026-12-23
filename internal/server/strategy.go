@@ -278,7 +278,7 @@ func etcdMaintOp(c *cke.Cluster, nf *NodeFilter) cke.Operator {
 
 // etcdDefragOp returns an Operator to defragment an etcd member, if any.
 func etcdDefragOp(cs *cke.ClusterStatus, nf *NodeFilter) cke.Operator {
-	if !cs.Etcd.AutoDefragEnabled {
+	if cs.Etcd.AutoDefragDisabled {
 		return nil
 	}
 

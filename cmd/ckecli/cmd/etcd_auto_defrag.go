@@ -42,11 +42,11 @@ var etcdAutoDefragIsEnabledCmd = &cobra.Command{
 	Args:  cobra.NoArgs,
 
 	RunE: func(cmd *cobra.Command, args []string) error {
-		enabled, err := storage.IsAutoDefragEnabled(cmd.Context())
+		disabled, err := storage.IsAutoDefragDisabled(cmd.Context())
 		if err != nil {
 			return err
 		}
-		fmt.Println(enabled)
+		fmt.Println(!disabled)
 		return nil
 	},
 }

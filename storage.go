@@ -24,7 +24,7 @@ type RecordChan <-chan *Record
 
 // etcd keys and prefixes
 const (
-	KeyAutoDefragEnabled        = "auto-defrag/enabled"
+	KeyAutoDefragDisabled       = "auto-defrag/disabled"
 	KeyAutoRepairDisabled       = "auto-repair/disabled"
 	KeyAutoRepairQueryVariables = "auto-repair/query-variables"
 	KeyCA                       = "ca/"
@@ -696,25 +696,25 @@ func (s Storage) GetSabakanURL(ctx context.Context) (string, error) {
 	return s.getStringValue(ctx, KeySabakanURL)
 }
 
-// IsAutoDefragEnabled returns true if automatic defragmentation of etcd is enabled.
+// IsAutoDefragDisabled returns true if automatic defragmentation of etcd is disabled.
 // Unlike the other switches, it is disabled unless it is enabled explicitly.
-func (s Storage) IsAutoDefragEnabled(ctx context.Context) (bool, error) {
-	resp, err := s.Get(ctx, KeyAutoDefragEnabled)
+func (s Storage) IsAutoDefragDisabled(ctx context.Context) (bool, error) {
+	resp, err := s.Get(ctx, KeyAutoDefragDisabled)
 	if err != nil {
 		return false, err
 	}
 	if resp.Count == 0 {
-		return false, nil
+		return true, nil
 	}
 
-	return bytes.Equal([]byte("true"), resp.Kvs[0].Value), nil
+	return !bytes.Equal([]byte("false"), resp.Kvs[0].Value), nil
 }
 
 // EnableAutoDefrag enables automatic defragmentation of etcd when "enable" flag is true.
 // When "enable" flag is false, automatic defragmentation is disabled.
 func (s Storage) EnableAutoDefrag(ctx context.Context, enable bool) error {
-	val := fmt.Sprint(enable)
-	_, err := s.Put(ctx, KeyAutoDefragEnabled, val)
+	val := fmt.Sprint(!enable)
+	_, err := s.Put(ctx, KeyAutoDefragDisabled, val)
 	return err
 }
 

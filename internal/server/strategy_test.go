@@ -2592,7 +2592,6 @@ func TestDecideOps(t *testing.T) {
 		{
 			Name: "EtcdDefrag",
 			Input: newData().withK8sResourceReady().with(func(d testData) {
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.11": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
@@ -2606,7 +2605,6 @@ func TestDecideOps(t *testing.T) {
 			Name: "EtcdDefragAfterRestart",
 			Input: newData().withAllServices().with(func(d testData) {
 				d.NodeStatus(d.ControlPlane()[0]).Etcd.Image = ""
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}
@@ -2617,7 +2615,6 @@ func TestDecideOps(t *testing.T) {
 		{
 			Name: "EtcdDefragAfterK8sMaintain",
 			Input: newData().withAllServices().with(func(d testData) {
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}
@@ -2629,7 +2626,6 @@ func TestDecideOps(t *testing.T) {
 			Name: "EtcdDefragNotInSync",
 			Input: newData().withK8sResourceReady().with(func(d testData) {
 				d.Status.Etcd.InSyncMembers["10.0.0.12"] = false
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.11": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}
@@ -2643,7 +2639,6 @@ func TestDecideOps(t *testing.T) {
 				{Index: 1, Node: nodeNames[0], Status: cke.RebootStatusQueued},
 				{Index: 2, Node: nodeNames[4], Status: cke.RebootStatusRebooting},
 			}).with(func(d testData) {
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}
@@ -2656,7 +2651,6 @@ func TestDecideOps(t *testing.T) {
 			Input: newData().withK8sResourceReady().withRebootEntries([]*cke.RebootQueueEntry{
 				{Index: 1, Node: nodeNames[0], Status: cke.RebootStatusRebooting},
 			}).withNotReadyMasterEndpoint(0).withNotReadyEtcdEndpoint(0).with(func(d testData) {
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}
@@ -2669,7 +2663,6 @@ func TestDecideOps(t *testing.T) {
 			Input: newData().withK8sResourceReady().withRepairEntries([]*cke.RepairQueueEntry{
 				{Address: nodeNames[0], Status: cke.RepairStatusProcessing},
 			}).with(func(d testData) {
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}
@@ -2680,7 +2673,7 @@ func TestDecideOps(t *testing.T) {
 		{
 			Name: "EtcdDefragDisabled",
 			Input: newData().withK8sResourceReady().with(func(d testData) {
-				// automatic defragmentation is disabled by default
+				d.Status.Etcd.AutoDefragDisabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
 				}
@@ -2691,7 +2684,6 @@ func TestDecideOps(t *testing.T) {
 		{
 			Name: "EtcdDefragNotFragmented",
 			Input: newData().withK8sResourceReady().with(func(d testData) {
-				d.Status.Etcd.AutoDefragEnabled = true
 				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
 					// far from the quota
 					"10.0.0.11": {DBSize: 5 << 30, DBSizeInUse: 1 << 30, DBSizeQuota: 8 << 30},
