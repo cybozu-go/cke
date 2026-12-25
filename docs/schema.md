@@ -121,6 +121,16 @@ configuration.
 
 Sabakan URL.
 
+`auto-defrag/`
+--------------
+
+### `auto-defrag/disabled`
+
+If this key exists and its value is `false`, CKE defragments etcd automatically.
+Otherwise, i.e. if this key does not exist or its value is `true`, CKE does not.
+Note that automatic defragmentation is disabled by default, unlike the other
+`disabled` keys.
+
 `reboots/`
 ----------
 

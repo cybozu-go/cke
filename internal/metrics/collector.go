@@ -46,6 +46,7 @@ type storage interface {
 	GetRebootsEntries(ctx context.Context) ([]*cke.RebootQueueEntry, error)
 	IsRepairQueueDisabled(ctx context.Context) (bool, error)
 	IsAutoRepairDisabled(ctx context.Context) (bool, error)
+	IsAutoDefragDisabled(ctx context.Context) (bool, error)
 	GetRepairsEntries(ctx context.Context) ([]*cke.RepairQueueEntry, error)
 	GetCluster(ctx context.Context) (*cke.Cluster, error)
 }
@@ -137,6 +138,8 @@ type nodeMetricsCollector struct {
 var _ prometheus.Collector = &nodeMetricsCollector{}
 
 func (c nodeMetricsCollector) Describe(ch chan<- *prometheus.Desc) {
+	ch <- etcdAutoDefragEnabled
+
 	ch <- rebootQueueEnabled
 	ch <- rebootQueueEntries
 	ch <- rebootQueueItems
@@ -150,8 +153,32 @@ func (c nodeMetricsCollector) Describe(ch chan<- *prometheus.Desc) {
 }
 
 func (c nodeMetricsCollector) Collect(ch chan<- prometheus.Metric) {
+	c.collectEtcd(ch)
 	c.collectReboot(ch)
 	c.collectRepair(ch)
+}
+
+func (c nodeMetricsCollector) collectEtcd(ch chan<- prometheus.Metric) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	disabled, err := c.storage.IsAutoDefragDisabled(ctx)
+	if err != nil {
+		log.Error("failed to get if auto defrag is disabled", map[string]any{
+			log.FnError: err,
+		})
+		return
+	}
+	var enabled float64
+	if !disabled {
+		enabled = 1
+	}
+
+	ch <- prometheus.MustNewConstMetric(
+		etcdAutoDefragEnabled,
+		prometheus.GaugeValue,
+		enabled,
+	)
 }
 
 func (c nodeMetricsCollector) collectReboot(ch chan<- prometheus.Metric) {

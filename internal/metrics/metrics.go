@@ -33,6 +33,13 @@ var operationPhaseTimestampSeconds = prometheus.NewGauge(
 	},
 )
 
+var etcdAutoDefragEnabled = prometheus.NewDesc(
+	prometheus.BuildFQName(namespace, "", "etcd_auto_defrag_enabled"),
+	"1 if automatic defragmentation of etcd is enabled.",
+	nil,
+	nil,
+)
+
 var rebootQueueEnabled = prometheus.NewDesc(
 	prometheus.BuildFQName(namespace, "", "reboot_queue_enabled"),
 	"1 if reboot queue is enabled.",

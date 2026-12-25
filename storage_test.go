@@ -1139,6 +1139,47 @@ func testStatus(t *testing.T) {
 	}
 }
 
+func testStorageAutoDefrag(t *testing.T) {
+	t.Parallel()
+
+	client := newEtcdClient(t)
+	defer client.Close()
+	s := Storage{client}
+	ctx := context.Background()
+
+	disabled, err := s.IsAutoDefragDisabled(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !disabled {
+		t.Error("automatic defragmentation should be disabled by default")
+	}
+
+	err = s.EnableAutoDefrag(ctx, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	disabled, err = s.IsAutoDefragDisabled(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if disabled {
+		t.Error("automatic defragmentation could not be enabled")
+	}
+
+	err = s.EnableAutoDefrag(ctx, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	disabled, err = s.IsAutoDefragDisabled(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !disabled {
+		t.Error("automatic defragmentation could not be disabled again")
+	}
+}
+
 func TestStorage(t *testing.T) {
 	startEtcd(t)
 
@@ -1150,6 +1191,7 @@ func TestStorage(t *testing.T) {
 	t.Run("Resource", testStorageResource)
 	t.Run("Sabakan", testStorageSabakan)
 	t.Run("AutoRepair", testStorageAutoRepair)
+	t.Run("AutoDefrag", testStorageAutoDefrag)
 	t.Run("Reboot", testStorageReboot)
 	t.Run("Repair", testStorageRepair)
 	t.Run("Status", testStatus)

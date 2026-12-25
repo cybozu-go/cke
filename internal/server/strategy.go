@@ -106,6 +106,13 @@ func DecideOps(c *cke.Cluster, cs *cke.ClusterStatus, constraints *cke.Constrain
 		return ops, cke.PhaseRebootNodes
 	}
 
+	// 12. Defragment etcd.  This comes last and has its own phase not to block
+	// the other operations and the integrator when defragmentation keeps
+	// failing; it is not essential for the cluster.
+	if o := etcdDefragOp(cs, nf); o != nil {
+		return []cke.Operator{o}, cke.PhaseEtcdDefrag
+	}
+
 	return nil, cke.PhaseCompleted
 }
 
@@ -267,6 +274,36 @@ func etcdMaintOp(c *cke.Cluster, nf *NodeFilter) cke.Operator {
 	}
 
 	return nil
+}
+
+// etcdDefragOp returns an Operator to defragment an etcd member, if any.
+func etcdDefragOp(cs *cke.ClusterStatus, nf *NodeFilter) cke.Operator {
+	if cs.Etcd.AutoDefragDisabled {
+		return nil
+	}
+
+	nodes := nf.EtcdFragmentedMembers()
+	if len(nodes) == 0 {
+		return nil
+	}
+
+	// A member does not respond while it is being defragmented, so the other
+	// members need to be reliable.
+	if len(nf.SSHNotConnected(nf.ControlPlaneNodes())) > 0 {
+		return nil
+	}
+	if !nf.EtcdIsGood() {
+		log.Warn("postpone defragmenting etcd because etcd is not good", nil)
+		return nil
+	}
+	// A control plane node being rebooted or repaired may go down at any moment
+	// even though it is still reachable and its etcd member is in sync.
+	if controlPlaneDisrupting(cs, nf) {
+		log.Warn("postpone defragmenting etcd because a control plane node is being rebooted or repaired", nil)
+		return nil
+	}
+
+	return etcd.DefragOp(nf.ControlPlaneNodes(), nodes[0])
 }
 
 func k8sMaintOps(c *cke.Cluster, cs *cke.ClusterStatus, resources []cke.ResourceDefinition, nf *NodeFilter) (ops []cke.Operator) {
@@ -965,6 +1002,32 @@ func rebootNextCandidates(cs *cke.ClusterStatus) []string {
 		ret = append(ret, entry.Node)
 	}
 	return ret
+}
+
+// controlPlaneDisrupting returns true if a control plane node is being
+// rebooted or repaired.
+func controlPlaneDisrupting(cs *cke.ClusterStatus, nf *NodeFilter) bool {
+	cps := make(map[string]bool)
+	for _, n := range nf.ControlPlaneNodes() {
+		cps[n.Address] = true
+	}
+	for _, entry := range cs.RebootQueue.Entries {
+		if !cps[entry.Node] {
+			continue
+		}
+		if entry.Status == cke.RebootStatusDraining || entry.Status == cke.RebootStatusRebooting {
+			return true
+		}
+	}
+	for _, entry := range cs.RepairQueue.Entries {
+		if !cps[entry.Address] {
+			continue
+		}
+		if entry.Status == cke.RepairStatusProcessing {
+			return true
+		}
+	}
+	return false
 }
 
 func repairProcessing(cs *cke.ClusterStatus, nodename string) bool {

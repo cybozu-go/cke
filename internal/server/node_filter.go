@@ -290,6 +290,58 @@ func (nf *NodeFilter) EtcdNewMembers() (nodes []*cke.Node) {
 	return nodes
 }
 
+const (
+	// etcdDefragSizePercent and etcdDefragReclaimPercent are the thresholds to
+	// defragment an etcd member, in percentage of the quota of the database
+	// size.  A member is defragmented when the size of the database file
+	// reaches the former and the space to be reclaimed reaches the latter.
+	//
+	// The file keeps growing little by little even if the size in use is
+	// stable, and etcd stops accepting writes when the file reaches the quota.
+	// The latter keeps CKE from defragmenting over and over when the database
+	// is really filled with data.
+	etcdDefragSizePercent    = 70
+	etcdDefragReclaimPercent = 20
+)
+
+func etcdIsFragmented(st cke.EtcdMemberStatus) bool {
+	if st.DBSizeQuota <= 0 {
+		return false
+	}
+	quota := float64(st.DBSizeQuota)
+	sizePercent := float64(st.DBSize) / quota * 100
+	reclaimPercent := float64(st.DBSize-st.DBSizeInUse) / quota * 100
+	return sizePercent >= etcdDefragSizePercent && reclaimPercent >= etcdDefragReclaimPercent
+}
+
+// etcdDefragMinMembers is the minimum number of etcd members to defragment
+// one of them.  With fewer members, the cluster loses its quorum while a
+// member is being defragmented.
+const etcdDefragMinMembers = 3
+
+// EtcdFragmentedMembers returns control plane nodes that are running etcd
+// whose database should be defragmented.  The leader comes last because
+// a member does not respond while it is being defragmented.
+func (nf *NodeFilter) EtcdFragmentedMembers() (nodes []*cke.Node) {
+	if len(nf.status.Etcd.Members) < etcdDefragMinMembers {
+		return nil
+	}
+
+	var leaders []*cke.Node
+	for _, n := range nf.cp {
+		st, ok := nf.status.Etcd.MemberStatuses[n.Address]
+		if !ok || !etcdIsFragmented(st) {
+			continue
+		}
+		if st.IsLeader {
+			leaders = append(leaders, n)
+			continue
+		}
+		nodes = append(nodes, n)
+	}
+	return append(nodes, leaders...)
+}
+
 func etcdEqualParams(running, current cke.ServiceParams) bool {
 	// NOTE ignore parameters starting with "--initial-" prefix.
 	// There options are used only on starting etcd process at first time.

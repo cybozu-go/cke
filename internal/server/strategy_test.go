@@ -2590,6 +2590,111 @@ func TestDecideOps(t *testing.T) {
 			ExpectedPhase: cke.PhaseEtcdMaintain,
 		},
 		{
+			Name: "EtcdDefrag",
+			Input: newData().withK8sResourceReady().with(func(d testData) {
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.11": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+					"10.0.0.13": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   []opData{{"etcd-defrag", 1}},
+			ExpectedPhase: cke.PhaseEtcdDefrag,
+		},
+		{
+			Name: "EtcdDefragAfterRestart",
+			Input: newData().withAllServices().with(func(d testData) {
+				d.NodeStatus(d.ControlPlane()[0]).Etcd.Image = ""
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   []opData{{"etcd-restart", 1}},
+			ExpectedPhase: cke.PhaseEtcdMaintain,
+		},
+		{
+			Name: "EtcdDefragAfterK8sMaintain",
+			Input: newData().withAllServices().with(func(d testData) {
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   []opData{{"wait-kubernetes", 1}},
+			ExpectedPhase: cke.PhaseK8sMaintain,
+		},
+		{
+			Name: "EtcdDefragNotInSync",
+			Input: newData().withK8sResourceReady().with(func(d testData) {
+				d.Status.Etcd.InSyncMembers["10.0.0.12"] = false
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.11": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   nil,
+			ExpectedPhase: cke.PhaseCompleted,
+		},
+		{
+			Name: "EtcdDefragQueuedReboot",
+			Input: newData().withK8sResourceReady().withRebootEntries([]*cke.RebootQueueEntry{
+				{Index: 1, Node: nodeNames[0], Status: cke.RebootStatusQueued},
+				{Index: 2, Node: nodeNames[4], Status: cke.RebootStatusRebooting},
+			}).with(func(d testData) {
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   []opData{{"etcd-defrag", 1}},
+			ExpectedPhase: cke.PhaseEtcdDefrag,
+		},
+		{
+			Name: "EtcdDefragRebootingCP",
+			Input: newData().withK8sResourceReady().withRebootEntries([]*cke.RebootQueueEntry{
+				{Index: 1, Node: nodeNames[0], Status: cke.RebootStatusRebooting},
+			}).withNotReadyMasterEndpoint(0).withNotReadyEtcdEndpoint(0).with(func(d testData) {
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   nil,
+			ExpectedPhase: cke.PhaseCompleted,
+		},
+		{
+			Name: "EtcdDefragRepairingCP",
+			Input: newData().withK8sResourceReady().withRepairEntries([]*cke.RepairQueueEntry{
+				{Address: nodeNames[0], Status: cke.RepairStatusProcessing},
+			}).with(func(d testData) {
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   nil,
+			ExpectedPhase: cke.PhaseCompleted,
+		},
+		{
+			Name: "EtcdDefragDisabled",
+			Input: newData().withK8sResourceReady().with(func(d testData) {
+				d.Status.Etcd.AutoDefragDisabled = true
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					"10.0.0.12": {DBSize: 6 << 30, DBSizeInUse: 3 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   nil,
+			ExpectedPhase: cke.PhaseCompleted,
+		},
+		{
+			Name: "EtcdDefragNotFragmented",
+			Input: newData().withK8sResourceReady().with(func(d testData) {
+				d.Status.Etcd.MemberStatuses = map[string]cke.EtcdMemberStatus{
+					// far from the quota
+					"10.0.0.11": {DBSize: 5 << 30, DBSizeInUse: 1 << 30, DBSizeQuota: 8 << 30},
+					// little space to be reclaimed
+					"10.0.0.12": {DBSize: 7 << 30, DBSizeInUse: 6 << 30, DBSizeQuota: 8 << 30},
+				}
+			}),
+			ExpectedOps:   nil,
+			ExpectedPhase: cke.PhaseCompleted,
+		},
+		{
 			Name: "Clean",
 			Input: newData().withK8sResourceReady().with(func(d testData) {
 				for _, node := range []string{"10.0.0.14", "10.0.0.15"} {

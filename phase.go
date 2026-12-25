@@ -21,6 +21,7 @@ const (
 	PhaseRepairMachines  = OperationPhase("repair-machines")
 	PhaseUncordonNodes   = OperationPhase("uncordon-nodes")
 	PhaseRebootNodes     = OperationPhase("reboot-nodes")
+	PhaseEtcdDefrag      = OperationPhase("etcd-defrag")
 	PhaseCompleted       = OperationPhase("completed")
 )
 
@@ -40,6 +41,7 @@ var AllOperationPhases = []OperationPhase{
 	PhaseRepairMachines,
 	PhaseUncordonNodes,
 	PhaseRebootNodes,
+	PhaseEtcdDefrag,
 	PhaseCompleted,
 }
 

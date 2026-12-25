@@ -356,8 +356,10 @@ func (c Controller) runOnce(ctx context.Context, leaderKey string, tick <-chan t
 	}
 
 	// Reflect sabakan machine status when CKE does not need to do
-	// anything except for rebooting nodes.
-	if c.addon != nil && phase == cke.PhaseRebootNodes {
+	// anything except for rebooting nodes or defragmenting etcd.
+	// Otherwise, a long reboot queue or a defragmentation that keeps
+	// failing would stop the integration.
+	if c.addon != nil && (phase == cke.PhaseRebootNodes || phase == cke.PhaseEtcdDefrag) {
 		if err := c.addon.Do(ctx, leaderKey, status); err != nil {
 			return err
 		}

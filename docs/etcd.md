@@ -112,6 +112,55 @@ stores KV hashes on every compaction regardless of who requests it, so
 `CompactHashCheck` works as well.  `InitialCorruptCheck` and the periodic check
 by `--corrupt-check-time` are independent of compaction.
 
+Defragmentation
+---------------
+
+Compaction does not shrink the database file of etcd.  It only leaves free
+space in the file, and the file keeps growing little by little even if the
+amount of data is stable.  [Defragmentation][Defragmentation] is necessary to
+shrink the file, and etcd stops accepting writes if the file reaches the quota
+given by `--quota-backend-bytes`.
+
+CKE can defragment etcd members automatically.  This is disabled by default;
+see below for how to enable it.  When it is enabled, a member is defragmented
+when both of the following conditions are met:
+
+- The size of the database file is 70% of the quota or more.
+- The space to be reclaimed, i.e. the difference between the size of the
+  database file and the size in use, is 20% of the quota or more.
+
+The latter keeps CKE from defragmenting over and over when the database is
+really filled with data.  In that case, raise the quota or reduce the data.
+
+Since a member does not respond while it is being defragmented, CKE takes the
+following precautions:
+
+- Members are defragmented one by one, and only when all members are in sync.
+- No member is defragmented if the etcd cluster has fewer than three members,
+  because the cluster would lose its quorum during defragmentation.
+- The leader is defragmented after the other members, and the leadership is
+  moved to another member just before defragmenting it.
+- No member is defragmented while a control plane node is being rebooted or
+  repaired through the reboot queue or the repair queue.
+- Defragmentation is done only when CKE has nothing else to do, so a failing
+  defragmentation does not block the other operations.
+
+Note that the clients connected to the member being defragmented, including
+`kube-apiserver`, may see their requests delayed until it finishes.  If a
+snapshot of the member is being taken, e.g. by `ckecli etcd local-backup`, the
+member may not respond until the snapshot finishes.
+
+Automatic defragmentation is disabled by default.  It can be enabled and
+disabled again with [`ckecli etcd auto-defrag`](ckecli.md#ckecli-etcd-auto-defrag-enabledisable):
+
+```console
+$ ckecli etcd auto-defrag enable
+$ ckecli etcd auto-defrag is-enabled
+true
+```
+
+The operation is recorded as `etcd-defrag` in [the operation records](record.md).
+
 Backup
 ------
 
@@ -121,6 +170,7 @@ Read [ckecli.md](ckecli.md##ckecli-etcd-local-backup) about the usage.
 
 [etcd]: https://github.com/etcd-io/etcd
 [RBAC]: https://github.com/etcd-io/etcd/blob/master/Documentation/op-guide/authentication.md
+[Defragmentation]: https://etcd.io/docs/v3.6/op-guide/maintenance/#defragmentation
 [DataCorruption]: https://etcd.io/docs/v3.6/op-guide/data_corruption/
 [Endpoints]: https://kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors
 [EndpointSlice]: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
