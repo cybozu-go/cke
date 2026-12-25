@@ -138,6 +138,8 @@ type nodeMetricsCollector struct {
 var _ prometheus.Collector = &nodeMetricsCollector{}
 
 func (c nodeMetricsCollector) Describe(ch chan<- *prometheus.Desc) {
+	ch <- etcdAutoDefragEnabled
+
 	ch <- rebootQueueEnabled
 	ch <- rebootQueueEntries
 	ch <- rebootQueueItems
@@ -148,14 +150,12 @@ func (c nodeMetricsCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- repairQueueItems
 	ch <- machineRepairStatus
 	ch <- repairQueueEntries
-
-	ch <- etcdAutoDefragEnabled
 }
 
 func (c nodeMetricsCollector) Collect(ch chan<- prometheus.Metric) {
+	c.collectEtcd(ch)
 	c.collectReboot(ch)
 	c.collectRepair(ch)
-	c.collectEtcd(ch)
 }
 
 func (c nodeMetricsCollector) collectEtcd(ch chan<- prometheus.Metric) {

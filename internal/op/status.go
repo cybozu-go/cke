@@ -228,9 +228,17 @@ func GetEtcdClusterStatus(ctx context.Context, inf cke.Infrastructure, nodes []*
 	clusterStatus.MemberStatuses = make(map[string]cke.EtcdMemberStatus)
 	for name := range clusterStatus.Members {
 		clusterStatus.InSyncMembers[name] = getEtcdMemberInSync(ctx, inf, name, resp.Revision)
-		if st, ok := getEtcdMemberStatus(ctx, inf, name); ok {
+		// A member whose status cannot be obtained has no entry and is not
+		// defragmented.  The error is not reported here because such a
+		// member is usually reported as not in sync as well.
+		if st, err := getEtcdMemberStatus(ctx, inf, name); err == nil {
 			clusterStatus.MemberStatuses[name] = st
 		}
+	}
+
+	clusterStatus.AutoDefragDisabled, err = inf.Storage().IsAutoDefragDisabled(ctx)
+	if err != nil {
+		return clusterStatus, err
 	}
 
 	return clusterStatus, nil
@@ -293,11 +301,11 @@ func getEtcdMemberInSync(ctx context.Context, inf cke.Infrastructure, address st
 	return resp.Header.Revision >= clusterRev
 }
 
-func getEtcdMemberStatus(ctx context.Context, inf cke.Infrastructure, address string) (cke.EtcdMemberStatus, bool) {
+func getEtcdMemberStatus(ctx context.Context, inf cke.Infrastructure, address string) (cke.EtcdMemberStatus, error) {
 	endpoint := cke.EtcdClientURL(address)
 	cli, err := inf.NewEtcdClient(ctx, []string{endpoint})
 	if err != nil {
-		return cke.EtcdMemberStatus{}, false
+		return cke.EtcdMemberStatus{}, err
 	}
 	defer cli.Close()
 
@@ -305,7 +313,7 @@ func getEtcdMemberStatus(ctx context.Context, inf cke.Infrastructure, address st
 	defer cancel()
 	resp, err := cli.Status(ct, endpoint)
 	if err != nil {
-		return cke.EtcdMemberStatus{}, false
+		return cke.EtcdMemberStatus{}, err
 	}
 
 	return cke.EtcdMemberStatus{
@@ -313,7 +321,7 @@ func getEtcdMemberStatus(ctx context.Context, inf cke.Infrastructure, address st
 		DBSize:      resp.DbSize,
 		DBSizeInUse: resp.DbSizeInUse,
 		DBSizeQuota: resp.DbSizeQuota,
-	}, true
+	}, nil
 }
 
 // GetKubernetesClusterStatus returns KubernetesClusterStatus
